@@ -13,9 +13,34 @@ All notable changes are recorded here using Keep a Changelog.
   through the managed FFmpeg runtime without re-encoding and support seeking.
   Supports ErsatzRS 1.2 and 1.3. Requires Deno, or Node.js 22.18+ on
   Linux ARMv7.
+- A separately installable X-Ray and IMDb trivia producer reads per-item sidecars to create teletext pages 230 and 231. The Reveal key exposes spoilers for the current programme.
+
+## [0.11.15] - 2026-11-27
+
+### Added
+
+- TV-guide teletext 0.1.6 includes profile-defined episode listing cards,
+  synopsis pages and optional season/episode labels for single-channel guides.
+
+### Fixed
+
+- Atlas on ErsatzRS 1.4 can open an episode edition alongside its assigned
+  channel listings. The designed index opens first.
+
+## [0.11.14] - 2026-11-26
+
+### Added
+
 - TV-guide teletext 0.1.4 accepts channel page assignments from the Atlas
   editor, including source overrides, subpages, colour keys and a shared banner.
   Its broadcast index includes assigned library pages in page-number order.
+
+### Changed
+
+- TV-guide teletext 0.1.4 and yt-dlp 0.11.14 support ErsatzRS 1.4 while
+  retaining their previous lower bounds. Update installed add-ons before
+  upgrading the host; refreshing the repository alone does not update them.
+
 
 ## [0.11.13] - 2026-11-24
 
@@ -137,7 +162,9 @@ All notable changes are recorded here using Keep a Changelog.
   distinguish updated, already current, manual update required, and failed
   outcomes without exposing native diagnostic text.
 
-[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.13...HEAD
+[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.15...HEAD
+[0.11.15]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.13...v0.11.15
+[0.11.14]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.13...v0.11.14
 [0.11.13]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.12...v0.11.13
 [0.11.12]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.11...v0.11.12
 [0.11.11]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.6...v0.11.11

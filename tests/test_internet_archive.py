@@ -96,7 +96,7 @@ def runtime_command() -> list[str] | None:
 class InternetArchiveTests(unittest.TestCase):
     def harness(self, request: dict):
         result = subprocess.run(
-            runtime_command(), input=json.dumps(request), text=True,
+            runtime_command(), input=json.dumps(request), encoding="utf-8",
             capture_output=True, check=False, cwd=ROOT,
         )
         self.assertEqual(result.returncode, 0, result.stderr)

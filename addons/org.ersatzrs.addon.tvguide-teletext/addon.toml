@@ -1,9 +1,9 @@
 manifest_version = 6
 id = "org.ersatzrs.addon.tvguide-teletext"
-version = "0.1.4"
+version = "0.1.6"
 license = "Zlib"
 source_url = "https://github.com/bartdeijkers/ErsatzRS-addons/tree/main/addons/org.ersatzrs.addon.tvguide-teletext"
-host_version = ">=1.1.0, <1.4.0"
+host_version = ">=1.1.0, <1.5.0"
 
 name = { "en-US" = "TV-guide teletext", "nl" = "TV-gids teletekst", "de-DE" = "TV-Guide-Videotext", "fr-FR" = "Télétexte du guide TV", "it-IT" = "Televideo guida TV", "pl" = "Teletekst programu TV", "pt-BR" = "Teletexto do guia de TV", "es-419" = "Teletexto de guía de TV", "es-ES" = "Teletexto de la guía de TV" }
 summary = { "en-US" = "Create teletext pages from your ErsatzRS programme guide.", "nl" = "Maak teletekstpagina’s van je ErsatzRS-programmagids.", "de-DE" = "Videotextseiten aus Ihrem ErsatzRS-Programmführer erstellen.", "fr-FR" = "Créez des pages télétexte depuis votre guide ErsatzRS.", "it-IT" = "Crea pagine televideo dalla guida programmi ErsatzRS.", "pl" = "Twórz strony teletekstu z programu ErsatzRS.", "pt-BR" = "Crie páginas de teletexto com a programação do ErsatzRS.", "es-419" = "Crea páginas de teletexto con la programación de ErsatzRS.", "es-ES" = "Crea páginas de teletexto con la programación de ErsatzRS." }
@@ -112,6 +112,20 @@ options = []
 [[settings]]
 key = "PAGE_MAP"
 label = { "en-US" = "Channel page assignments", "nl" = "Paginatoewijzingen voor dit kanaal", "de-DE" = "Seitenzuordnung des Kanals", "fr-FR" = "Pages de la chaîne", "it-IT" = "Pagine del canale", "pl" = "Strony kanału", "pt-BR" = "Páginas do canal", "es-419" = "Páginas del canal", "es-ES" = "Páginas del canal" }
+kind = "string"
+required = false
+options = []
+
+[[settings]]
+key = "EDITION_LAYOUT"
+label = { "en-US" = "Episode page design (JSON)", "nl" = "Ontwerp afleveringspagina’s (JSON)", "de-DE" = "Episodenseiten-Layout (JSON)", "fr-FR" = "Disposition des pages épisodes (JSON)", "it-IT" = "Layout pagine episodi (JSON)", "pl" = "Układ stron odcinków (JSON)", "pt-BR" = "Layout das páginas de episódios (JSON)", "es-419" = "Diseño de páginas de episodios (JSON)", "es-ES" = "Diseño de páginas de episodios (JSON)" }
+kind = "string"
+required = false
+options = []
+
+[[settings]]
+key = "EPISODE_DATA"
+label = { "en-US" = "Episode catalogue (JSON)", "nl" = "Afleveringscatalogus (JSON)", "de-DE" = "Episodenkatalog (JSON)", "fr-FR" = "Catalogue des épisodes (JSON)", "it-IT" = "Catalogo episodi (JSON)", "pl" = "Katalog odcinków (JSON)", "pt-BR" = "Catálogo de episódios (JSON)", "es-419" = "Catálogo de episodios (JSON)", "es-ES" = "Catálogo de episodios (JSON)" }
 kind = "string"
 required = false
 options = []

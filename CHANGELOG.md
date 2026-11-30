@@ -4,6 +4,8 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-30
+
 ### Added
 
 - Internet Archive 0.1.0: import public archive.org items, collections and
@@ -14,6 +16,10 @@ All notable changes are recorded here using Keep a Changelog.
   Supports ErsatzRS 1.2 and 1.3. Requires Deno, or Node.js 22.18+ on
   Linux ARMv7.
 - A separately installable X-Ray and IMDb trivia producer reads per-item sidecars to create teletext pages 230 and 231. The Reveal key exposes spoilers for the current programme.
+
+### Fixed
+
+- Offline bundles exclude Python bytecode generated while testing the sidecar tools.
 
 ## [0.11.15] - 2026-11-27
 
@@ -162,7 +168,8 @@ All notable changes are recorded here using Keep a Changelog.
   distinguish updated, already current, manual update required, and failed
   outcomes without exposing native diagnostic text.
 
-[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.15...HEAD
+[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.15...v0.12.0
 [0.11.15]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.13...v0.11.15
 [0.11.14]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.13...v0.11.14
 [0.11.13]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.12...v0.11.13

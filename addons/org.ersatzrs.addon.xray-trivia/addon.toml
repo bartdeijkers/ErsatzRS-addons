@@ -1,0 +1,47 @@
+manifest_version = 6
+id = "org.ersatzrs.addon.xray-trivia"
+version = "0.1.0"
+license = "Zlib"
+source_url = "https://github.com/bartdeijkers/ErsatzRS-addons/tree/main/addons/org.ersatzrs.addon.xray-trivia"
+host_version = ">=1.1.0, <1.5.0"
+
+name = { "en-US" = "X-Ray and IMDb trivia", nl = "X-Ray en IMDb-trivia" }
+summary = { "en-US" = "Show cast, roles and spoiler-aware IMDb trivia for the programme on air.", nl = "Bekijk de cast, rollen en IMDb-trivia van het huidige programma. Reveal onthult de spoilers." }
+
+[[capabilities]]
+id = "addon.check.v1"
+
+[[capabilities]]
+id = "teletext.pages.v3"
+
+[entrypoints."linux-x64"]
+path = "addon.sh"
+kind = "posix_shell"
+[entrypoints."linux-arm64"]
+path = "addon.sh"
+kind = "posix_shell"
+[entrypoints."linux-arm"]
+path = "addon.sh"
+kind = "posix_shell"
+[entrypoints."osx-x64"]
+path = "addon.sh"
+kind = "posix_shell"
+[entrypoints."osx-arm64"]
+path = "addon.sh"
+kind = "posix_shell"
+[entrypoints."win-x64"]
+path = "addon.bat"
+kind = "windows_batch"
+
+[permissions]
+network_hosts = []
+media_read = true
+managed_ffmpeg = false
+external_commands = ["node"]
+
+[[settings]]
+key = "CHANNEL_ID"
+label = { "en-US" = "Source channel ID (required for multi-channel guides)", nl = "Bronkanaal-ID (verplicht bij meerdere gidskanalen)" }
+kind = "string"
+required = false
+options = []

@@ -1,5 +1,7 @@
 # Install or update the add-on repository
 
+For Internet Archive on ErsatzRS 1.4, install or update to add-on 0.1.1 from repository bundle v0.12.1 or newer.
+
 For ErsatzRS 1.4, use TV-guide teletext 0.1.4 and yt-dlp 0.11.14 or newer.
 Repository release v0.11.14 contains both packages. For ErsatzRS 1.3, use
 TV-guide teletext 0.1.3 and yt-dlp 0.11.13 or newer (repository v0.11.13). For ErsatzRS 1.2, use

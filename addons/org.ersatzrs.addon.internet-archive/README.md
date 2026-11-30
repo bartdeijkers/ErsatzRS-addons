@@ -6,6 +6,8 @@ to build your own channels from archived television, films and other public
 video. Nothing is downloaded permanently: every programme streams from
 archive.org when it airs.
 
+Version 0.1.1 supports ErsatzRS 1.2.x, 1.3.x and 1.4.x.
+
 ## Supported links
 
 Paste one of these links when you add a list in **Settings > Add-ons**:
@@ -59,7 +61,7 @@ whose bandwidth every programme uses.
 
 ## Limits
 
-Package 0.1.0 imports a list in one pass. Collections close to 10,000 items may
+The add-on imports a list in one pass. Collections close to 10,000 items may
 fall back to shortened descriptions to stay within the host's output limits.
 Resumable paged import, subtitle tracks from the Archive's `.srt`/`.vtt` files
 and the per-item licence in the review editor are planned follow-ups.

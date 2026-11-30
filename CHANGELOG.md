@@ -4,6 +4,12 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-11-30
+
+### Changed
+
+- Internet Archive 0.1.1 can be installed and enabled on ErsatzRS 1.4.x and retains support for 1.2.x and 1.3.x.
+
 ## [0.12.0] - 2026-11-30
 
 ### Added
@@ -168,7 +174,8 @@ All notable changes are recorded here using Keep a Changelog.
   distinguish updated, already current, manual update required, and failed
   outcomes without exposing native diagnostic text.
 
-[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.15...v0.12.0
 [0.11.15]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.13...v0.11.15
 [0.11.14]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.13...v0.11.14

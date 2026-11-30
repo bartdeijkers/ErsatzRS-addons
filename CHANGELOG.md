@@ -4,6 +4,10 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+
+- A separately installable X-Ray and IMDb trivia producer reads per-item sidecars to create teletext pages 230 and 231. The Reveal key exposes spoilers for the current programme.
+
 ## [0.11.15] - 2026-11-27
 
 ### Added

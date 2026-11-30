@@ -88,6 +88,7 @@ class RepositoryTests(unittest.TestCase):
             with zipfile.ZipFile(output) as archive:
                 names = set(archive.namelist())
                 self.assertIn("repository.toml", names)
+                self.assertFalse(any("__pycache__" in name.split("/") or name.endswith(".pyc") for name in names))
                 self.assertIn("addons/org.ersatzrs.addon.yt-dlp/addon.toml", names)
                 self.assertNotIn("README.md", names)
                 shell = archive.getinfo(

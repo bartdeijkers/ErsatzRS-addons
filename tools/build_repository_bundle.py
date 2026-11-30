@@ -29,6 +29,8 @@ def repository_files() -> list[pathlib.Path]:
     for path in sorted(addons.rglob("*"), key=lambda item: item.relative_to(ROOT).as_posix()):
         if path.is_symlink():
             raise ValueError(f"repository bundle cannot contain a symlink: {path}")
+        if "__pycache__" in path.relative_to(addons).parts or path.suffix == ".pyc":
+            continue
         if path.is_file():
             files.append(path)
         elif not path.is_dir():

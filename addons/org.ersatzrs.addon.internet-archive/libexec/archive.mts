@@ -12,7 +12,7 @@ export const MAX_ITEMS = 10_000;
 const MAX_TEXT = 4_000;
 const MAX_VALUES = 1_024;
 const MAX_URL_BYTES = 2_048;
-const SCRAPE_PAGE = 5_000;
+const SEARCH_PAGE = 1_000;
 const REQUEST_TIMEOUT_MS = 20_000;
 const encoder = new TextEncoder();
 
@@ -21,11 +21,24 @@ export type Json = Record<string, unknown>;
 export class ProviderError extends Error {
   code: string;
   status: number;
-  constructor(code: string, message: string, status = 70) {
+  retryAfterSeconds?: number;
+  constructor(code: string, message: string, status = 70, retryAfterSeconds?: number) {
     super(message);
     this.code = code;
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
+
+  /// A failure that a later attempt may not repeat.
+  get transient(): boolean {
+    return this.code === "provider-unreachable" || this.code === "provider-rate-limited";
+  }
+}
+
+/// `Retry-After` as whole seconds (delta form only), capped at one day.
+export function retryAfter(value: string | null): number | undefined {
+  if (!value || !/^\d{1,6}$/.test(value.trim())) return undefined;
+  return Math.min(Number(value.trim()), 86_400);
 }
 
 /// A parsed operator source or item URL.
@@ -91,6 +104,12 @@ export function downloadUrl(identifier: string, file: string): string {
 
 export type Fetcher = (url: string) => Promise<Json>;
 
+/// One NDJSON line. U+2028/U+2029 are valid raw in JSON but are line breaks
+/// to some readers, so they are always escaped.
+export function jsonLine(value: unknown): string {
+  return `${JSON.stringify(value).replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029")}\n`;
+}
+
 /// Fetch one JSON document with the identifying User-Agent the Archive asks
 /// automated clients to send. A 429 or 5xx is a transient provider failure.
 export const fetchJson: Fetcher = async (url) => {
@@ -108,7 +127,12 @@ export const fetchJson: Fetcher = async (url) => {
     clearTimeout(timer);
   }
   if (response.status === 429) {
-    throw new ProviderError("provider-rate-limited", "The Internet Archive asked to slow down; try again later.");
+    throw new ProviderError(
+      "provider-rate-limited",
+      "The Internet Archive asked to slow down; try again later.",
+      70,
+      retryAfter(response.headers.get("Retry-After")) ?? 60,
+    );
   }
   if (!response.ok) {
     throw new ProviderError("provider-unreachable", `The Internet Archive answered HTTP ${response.status}.`);
@@ -340,33 +364,53 @@ const SEARCH_FIELDS = [
   "collection",
 ];
 
-/// Page through the Scrape API, which returns a stable cursor for result
-/// sets of any size. Only video items are requested.
+export type SearchPage = { items: Json[]; total?: number };
+
+/// Fetch one Advanced Search page of video items, sorted by identifier so
+/// that page boundaries stay stable between requests. (The Scrape API's
+/// cursor is not honoured reliably, so offset paging is used instead.)
+export async function searchPage(
+  query: string,
+  rows: number,
+  page: number,
+  fetcher: Fetcher = fetchJson,
+): Promise<SearchPage> {
+  const url = new URL(`${ARCHIVE_ORIGIN}/advancedsearch.php`);
+  url.searchParams.set("q", `(${query}) AND mediatype:(movies)`);
+  for (const field of SEARCH_FIELDS) url.searchParams.append("fl[]", field);
+  url.searchParams.append("sort[]", "identifier asc");
+  url.searchParams.set("rows", String(Math.max(1, Math.min(SEARCH_PAGE, rows))));
+  url.searchParams.set("page", String(page + 1));
+  url.searchParams.set("output", "json");
+  const document = await fetcher(url.toString());
+  const response = (document.response ?? {}) as Json;
+  const items = (Array.isArray(response.docs) ? response.docs : []).filter((item): item is Json =>
+    !!item && typeof item === "object" && typeof (item as Json).identifier === "string"
+  );
+  const total = typeof response.numFound === "number" && Number.isSafeInteger(response.numFound) &&
+      response.numFound >= 0
+    ? response.numFound
+    : undefined;
+  return { items, total };
+}
+
+/// Every matching video item, up to `limit`, in identifier order.
 export async function search(query: string, fetcher: Fetcher = fetchJson, limit = MAX_ITEMS): Promise<Json[]> {
   const result: Json[] = [];
   const seen = new Set<string>();
-  let cursor: string | undefined;
-  do {
-    const url = new URL(`${ARCHIVE_ORIGIN}/services/search/v1/scrape`);
-    url.searchParams.set("q", `(${query}) AND mediatype:(movies)`);
-    url.searchParams.set("fields", SEARCH_FIELDS.join(","));
-    url.searchParams.set("count", String(Math.max(100, Math.min(SCRAPE_PAGE, limit - result.length))));
-    if (cursor) url.searchParams.set("cursor", cursor);
-    const page = await fetcher(url.toString());
-    const items = Array.isArray(page.items) ? page.items : [];
+  for (let page = 0; result.length < limit; page++) {
+    const { items, total } = await searchPage(query, SEARCH_PAGE, page, fetcher);
     for (const item of items) {
-      const identifier = item && typeof item === "object" ? (item as Json).identifier : undefined;
+      const identifier = item.identifier as string;
       // Identities must be unique in a list; a repeated result is dropped.
-      if (typeof identifier === "string" && !seen.has(identifier)) {
+      if (!seen.has(identifier)) {
         seen.add(identifier);
-        result.push(item as Json);
+        result.push(item);
         if (result.length >= limit) return result;
       }
     }
-    const next = typeof page.cursor === "string" && page.cursor ? page.cursor : undefined;
-    if (next === cursor || items.length === 0) break;
-    cursor = next;
-  } while (cursor);
+    if (items.length < SEARCH_PAGE || total === undefined || (page + 1) * SEARCH_PAGE >= total) break;
+  }
   return result;
 }
 

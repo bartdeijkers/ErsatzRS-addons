@@ -19,6 +19,9 @@ id = "addon.check.v1"
 id = "media-list.list.v6"
 
 [[capabilities]]
+id = "media-list.import.v1"
+
+[[capabilities]]
 id = "remote-stream.list.v4"
 
 [[capabilities]]

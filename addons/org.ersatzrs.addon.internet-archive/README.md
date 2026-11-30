@@ -48,21 +48,33 @@ add-on as unavailable until the runtime and FFmpeg are found.
 Requests identify themselves with an `ErsatzRS-InternetArchive/<version>`
 User-Agent, as the Archive's
 [guidance for automated access](https://archive.org/developers/bots.html) asks.
-A list import makes one metadata request per link plus one search page per
-5,000 results; playback makes one metadata request per programme start. A
-`429 Too Many Requests` answer is reported as `provider-rate-limited`.
+Discovery makes one metadata request per page of a list plus one Advanced
+Search request (sorted by identifier, so pages stay stable) per page of
+results. Details are then fetched one item at a time, paced by the host's
+**Minimum detail wait** and **Maximum detail wait** settings. Playback makes
+one metadata request per programme start. A `429 Too Many Requests` answer
+is reported as `provider-rate-limited` and, during detail fetching, retried
+after the Archive's `Retry-After` delay (60 seconds when it gives none).
 
 Rights differ per item. Much of the Archive is public domain or Creative
 Commons, but not everything is. You are responsible for checking that your use
 of an item is permitted. Consider [supporting the Archive](https://archive.org/donate),
 whose bandwidth every programme uses.
 
-## Limits
+## Import and limits
 
-Package 0.1.0 imports a list in one pass. Collections close to 10,000 items may
-fall back to shortened descriptions to stay within the host's output limits.
-Resumable paged import, subtitle tracks from the Archive's `.srt`/`.vtt` files
-and the per-item licence in the review editor are planned follow-ups.
+Lists use the host's resumable import: discovery pages through the source and
+is saved after every page, so an interrupted import continues where it
+stopped, and a list is publishable once its overview is complete. Each item's
+full description, run time and availability then arrive through per-item
+detail fetching, which never blocks the first publication. A collection or
+search item that holds several videos stays one entry and plays its first
+video; link the item itself to list every video.
+
+The generated Remote Streams library is scanned in one pass. Collections close
+to 10,000 items may fall back to shortened descriptions there to stay within
+the host's output limits. Subtitle tracks from the Archive's `.srt`/`.vtt`
+files and the per-item licence in the review editor are planned follow-ups.
 
 ## Development
 

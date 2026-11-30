@@ -33,6 +33,9 @@ case "$operation" in
     list)
         exec deno run --quiet --no-prompt "--allow-env=$env_names" --allow-net=archive.org "$main" list
         ;;
+    discover | enrich)
+        exec deno run --quiet --no-prompt "--allow-env=$env_names" --allow-net=archive.org "$main" "$operation"
+        ;;
     play)
         [ -n "${FFMPEG_BIN:-}" ] || fail missing-command "The managed FFmpeg runtime is unavailable." 69
         # The FFmpeg child inherits the (host-cleared) environment, which

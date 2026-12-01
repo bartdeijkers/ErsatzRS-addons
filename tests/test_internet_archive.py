@@ -87,7 +87,7 @@ ALL_RESULTS = search_page(FIRST, SECOND, THIRD)
 def runtime_command() -> list[str] | None:
     deno = shutil.which("deno")
     if deno:
-        return [deno, "run", "--quiet", "--no-prompt", "--allow-read", str(HARNESS)]
+        return [deno, "run", "--quiet", "--no-prompt", "--allow-read", "--allow-write", str(HARNESS)]
     node = shutil.which("node")
     if node:
         return [node, "--no-warnings", str(HARNESS)]
@@ -407,6 +407,150 @@ class InternetArchiveTests(unittest.TestCase):
             [None, None, None, None, "12.5", "01:02:03.250", "invalid", "invalid"],
         )
 
+    # -- subtitles ----------------------------------------------------------
+
+    def assert_host_readable_srt(self, text: str) -> None:
+        """Mirror the host's strict SRT reader: numbered blocks, one timing
+        line with start before end, at least one text line."""
+        blocks = [block.split("\n") for block in text.strip("\n").split("\n\n")]
+        self.assertTrue(blocks)
+        for number, block in enumerate(blocks, start=1):
+            self.assertGreaterEqual(len(block), 3, block)
+            self.assertEqual(block[0], str(number))
+            start, end = block[1].split(" --> ")
+            self.assertRegex(start, r"^\d{2}:\d{2}:\d{2},\d{3}$")
+            self.assertLess(start, end)
+            self.assertTrue(all(line.strip() and "-->" not in line for line in block[2:]), block)
+
+    def test_detects_subtitle_language_from_file_names(self) -> None:
+        values = [
+            ["programme.en.srt", "programme"], ["programme.nl-NL.vtt", "programme"],
+            ["programme.eng.srt", "programme"], ["programme_ENG.srt", "programme"],
+            ["Orlacs.Hande.1924.Wiene English.srt", None], ["subtitles_nederlands.srt", None],
+            ["Film.Deutsch.srt", None], ["programme.srt", "programme"], ["Do_it.srt", None],
+            ["The_Fin.srt", None], ["Movie.fin.srt", None], ["Le_Film_francais.srt", None],
+        ]
+        self.assertEqual(self.harness({"op": "language", "values": values}),
+                         ["en", "nl", "en", "en", "en", "nl", "de", None, None, None, "fi", "fr"])
+
+    def test_subtitle_candidates_exclude_automatic_private_and_foreign_tracks(self) -> None:
+        files = [
+            {"name": "film.mp4", "source": "original", "format": "h.264"},
+            {"name": "film.asr.srt", "source": "original", "format": "SubRip"},
+            {"name": "film.asr.vtt", "source": "derivative", "original": "film_intermediate_asr.json"},
+            {"name": "film.en.vtt", "source": "original", "format": "Web Video Text Tracks"},
+            {"name": "film.en.asr.srt", "source": "derivative", "original": "film.en.vtt", "format": "SubRip"},
+            {"name": "film.en.srt", "source": "original", "format": "SubRip"},
+            {"name": "film.de.auto.srt", "source": "original", "format": "SubRip"},
+            {"name": "film.fr.srt", "source": "original", "format": "SubRip", "private": "true"},
+            {"name": "film.srt", "source": "original", "format": "SubRip"},
+        ]
+        found = self.harness({"op": "candidates", "files": files, "single": True})
+        self.assertEqual([(c["name"], c["language"], c["format"]) for c in found],
+                         [("film.en.srt", "en", "srt"), ("film.en.vtt", "en", "vtt")])
+
+    def test_multi_video_items_only_use_the_programmes_own_tracks(self) -> None:
+        files = [
+            {"name": "part_one.mp4", "source": "original", "format": "h.264"},
+            {"name": "part_two.mp4", "source": "original", "format": "h.264"},
+            {"name": "part_one.en.srt", "source": "original"},
+            {"name": "part_two.en.srt", "source": "original"},
+            {"name": "english.srt", "source": "original"},
+        ]
+        found = self.harness({"op": "candidates", "files": files, "single": False, "programme": 1})
+        self.assertEqual([c["name"] for c in found], ["part_two.en.srt"])
+
+    def test_converts_webvtt_and_cleans_srt(self) -> None:
+        vtt = ("WEBVTT\nKind: captions\nLanguage: en\n\nNOTE a comment\n\nSTYLE\n::cue { color: red }\n\n"
+               "intro\n00:01.500 --> 00:03.000 align:start\n<v Narrator>Hello &amp; <i>welcome</i></v>\n\n"
+               "00:00:04.000 --> 00:00:04.000\nzero length\n\n"
+               "00:00:05.000 --> 00:00:06.250\n<c.yellow>Second</c>\n   \n")
+        srt = self.harness({"op": "to-srt", "text": vtt, "format": "vtt"})
+        self.assertEqual(srt, "1\n00:00:01,500 --> 00:00:03,000\nHello & <i>welcome</i>\n\n"
+                              "2\n00:00:05,000 --> 00:00:06,250\nSecond\n")
+        self.assert_host_readable_srt(srt)
+        messy = "\ufeff7\r\n00:00:02,5 --> 00:00:03,000\r\nB\r\n\r\n\r\n3\r\n0:00:01,000 --> 0:00:02,000\r\nA\r\n"
+        srt = self.harness({"op": "to-srt", "text": messy, "format": "srt"})
+        self.assertEqual(srt, "1\n00:00:01,000 --> 00:00:02,000\nA\n\n2\n00:00:02,500 --> 00:00:03,000\nB\n")
+        self.assertIsNone(self.harness({"op": "to-srt", "text": "WEBVTT\n\n", "format": "vtt"}))
+
+    def test_runtime_info_reports_a_bounded_tool_version(self) -> None:
+        line = self.harness({"op": "runtime-info"})
+        self.assertRegex(json.loads(line)["tool_version"], r"^internet-archive-\d+\.\d+\.\d+$")
+
+    def subtitle_request(self, staging: str, languages: list[str], url: str = "https://archive.org/details/fixture-film") -> dict:
+        return {
+            "source_url": url, "provider_id": "fixture-film", "context_fingerprint": "a" * 64,
+            "tool_version": "internet-archive-0.3.0", "options": None, "requested_languages": languages,
+            "staging_directory": staging, "maximum_file_bytes": 4096, "maximum_staging_bytes": 8192,
+            "timeout_seconds": 120,
+        }
+
+    FILM = video_item("fixture-film", [
+        {"name": "film.mp4", "source": "original", "format": "h.264", "length": "90"},
+        {"name": "film.en.srt", "source": "original", "format": "SubRip", "size": "60"},
+        {"name": "film.nl.vtt", "source": "original", "format": "Web Video Text Tracks"},
+        {"name": "film.de.vtt", "source": "original", "format": "Web Video Text Tracks"},
+        {"name": "film.asr.srt", "source": "original", "format": "SubRip"},
+    ])
+
+    def test_subtitles_write_requested_manual_tracks(self) -> None:
+        with tempfile.TemporaryDirectory() as staging:
+            result = self.harness({
+                "op": "subtitles", "request": self.subtitle_request(staging, ["nl", "en"]),
+                "responses": [[METADATA + "fixture-film", self.FILM]],
+                "downloads": [
+                    ["film.en.srt", "1\n00:00:01,000 --> 00:00:02,000\nHi\n"],
+                    ["film.nl.vtt", "WEBVTT\n\n00:01.000 --> 00:02.000\nHoi\n"],
+                ],
+            })
+            answer = json.loads(result["output"])
+            self.assertEqual((answer["provider_id"], answer["context_fingerprint"], answer["tool_version"]),
+                             ("fixture-film", "a" * 64, "internet-archive-0.3.0"))
+            self.assertEqual([t["language"] for t in answer["subtitles"]], ["nl", "en"])
+            for track in answer["subtitles"]:
+                self.assertEqual((track["format"], track["provenance"], track["timeline"]), ("srt", "manual", "source"))
+                data = (pathlib.Path(staging) / track["relative_path"]).read_bytes()
+                self.assertEqual(track["byte_length"], len(data))
+                self.assertEqual(track["sha256"], __import__("hashlib").sha256(data).hexdigest())
+                self.assert_host_readable_srt(data.decode("utf-8"))
+            self.assertEqual(sorted(p.name for p in pathlib.Path(staging).iterdir()),
+                             ["subtitles.en.srt", "subtitles.nl.srt"])
+            self.assertFalse(any("asr" in url for url in result["fetched"]))
+
+    def test_subtitles_skip_automatic_missing_and_unknown_tracks(self) -> None:
+        with tempfile.TemporaryDirectory() as staging:
+            word_timed = ("WEBVTT\n\n00:00:00.179 --> 00:00:02.450\n"
+                          "okay<00:00:00.840><c> we'll</c><00:00:01.199><c> call</c>\n")
+            result = self.harness({
+                "op": "subtitles", "request": self.subtitle_request(staging, ["de", "en"]),
+                "responses": [[METADATA + "fixture-film", self.FILM]],
+                "downloads": [["film.de.vtt", word_timed], ["film.en.srt", None]],
+            })
+            self.assertEqual(json.loads(result["output"])["subtitles"], [])
+            self.assertEqual(list(pathlib.Path(staging).iterdir()), [])
+            result = self.harness({
+                "op": "subtitles", "request": self.subtitle_request(staging, ["ja"]),
+                "responses": [[METADATA + "fixture-film", self.FILM]],
+            })
+            self.assertEqual(json.loads(result["output"])["subtitles"], [])
+
+    def test_subtitles_decode_windows_1252_and_report_rate_limits(self) -> None:
+        with tempfile.TemporaryDirectory() as staging:
+            result = self.harness({
+                "op": "subtitles", "request": self.subtitle_request(staging, ["en"]), "latin1": True,
+                "responses": [[METADATA + "fixture-film", self.FILM]],
+                "downloads": [["film.en.srt", "1\n00:00:01,000 --> 00:00:02,000\nCaf\u00e9\n"]],
+            })
+            self.assertIn("Café", (pathlib.Path(staging) / "subtitles.en.srt").read_text(encoding="utf-8"))
+            self.assertEqual(json.loads(result["output"])["subtitles"][0]["language"], "en")
+        with tempfile.TemporaryDirectory() as staging:
+            result = self.harness({
+                "op": "subtitles", "request": self.subtitle_request(staging, ["en"]),
+                "responses": [[METADATA + "fixture-film", {"__error": "provider-rate-limited", "retry": 30}]],
+            })
+            self.assertEqual(result["error"], "provider-rate-limited")
+
     def validate(self, rows: list[dict]) -> None:
         if platform.system() != "Linux" or platform.machine() not in ("x86_64", "AMD64") or not VALIDATOR.is_file():
             return
@@ -463,7 +607,30 @@ class InternetArchiveEntrypointTests(unittest.TestCase):
             self.assertIn(f'if /i "%OPERATION%"=="{operation}" goto :{operation}', text)
         for operation in ("discover", "enrich"):
             self.assertIn(f'if /i "%OPERATION%"=="{operation}" goto :import', text)
+        self.assertIn('if /i "%OPERATION%"=="runtime-info" goto :runtime_info', text)
+        self.assertIn('if /i "%OPERATION%"=="subtitles" goto :subtitles', text)
         self.assertIn("--allow-net=archive.org", text)
+
+    def test_posix_subtitles_entrypoint_rejects_requests_without_staging(self) -> None:
+        if not shutil.which("deno"):
+            self.skipTest("Deno is required")
+        environment = {"PATH": os.environ.get("PATH", "/usr/bin:/bin")}
+        for request in ("{}", '{"staging_directory":"a,b"}', "not json"):
+            result = subprocess.run(["sh", str(PACKAGE / "addon.sh"), "subtitles"], input=request,
+                                    capture_output=True, text=True, check=False, env=environment)
+            self.assertEqual(result.returncode, 64)
+            self.assertEqual(json.loads(result.stderr.strip().splitlines()[-1])["code"], "invalid-request")
+
+    def test_runtime_info_entrypoints(self) -> None:
+        for script, runtime in [("addon.sh", "deno"), ("addon-node.sh", "node")]:
+            if not shutil.which(runtime):
+                continue
+            with self.subTest(script=script):
+                result = subprocess.run(["sh", str(PACKAGE / script), "runtime-info"], input="{}",
+                                        capture_output=True, text=True, check=False,
+                                        env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(set(json.loads(result.stdout)), {"tool_version"})
 
 
 if __name__ == "__main__":

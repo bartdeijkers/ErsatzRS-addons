@@ -4,7 +4,7 @@
 // `node:` built-ins are used, so the ARMv7 entrypoint can use Node.js where
 // Deno publishes no build.
 
-export const ADDON_VERSION = "0.2.0";
+export const ADDON_VERSION = "0.3.0";
 export const USER_AGENT =
   `ErsatzRS-InternetArchive/${ADDON_VERSION} (+https://github.com/bartdeijkers/ErsatzRS-addons)`;
 export const ARCHIVE_ORIGIN = "https://archive.org";
@@ -146,6 +146,67 @@ export const fetchJson: Fetcher = async (url) => {
   }
 };
 
+/// Fetch a small file's bytes. Resolves undefined when the Archive no longer
+/// serves the file (404/403/410) or it exceeds `limit` bytes, so a caller can
+/// try the next candidate; rate limits and outages stay provider failures.
+export type BytesFetcher = (url: string, limit: number) => Promise<Uint8Array | undefined>;
+
+export const fetchBytes: BytesFetcher = async (url, limit) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    let response: Response;
+    try {
+      response = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: controller.signal });
+    } catch {
+      throw new ProviderError("provider-unreachable", "The Internet Archive could not be reached.");
+    }
+    if (response.status === 429) {
+      await response.body?.cancel();
+      throw new ProviderError(
+        "provider-rate-limited",
+        "The Internet Archive asked to slow down; try again later.",
+        70,
+        retryAfter(response.headers.get("Retry-After")) ?? 60,
+      );
+    }
+    if ([403, 404, 410].includes(response.status)) {
+      await response.body?.cancel();
+      return undefined;
+    }
+    if (!response.ok || !response.body) {
+      await response.body?.cancel();
+      throw new ProviderError("provider-unreachable", `The Internet Archive answered HTTP ${response.status}.`);
+    }
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    const reader = response.body.getReader();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.length;
+        if (size > limit) {
+          await reader.cancel().catch(() => {});
+          return undefined;
+        }
+        chunks.push(value);
+      }
+    } catch {
+      throw new ProviderError("provider-unreachable", "The Internet Archive download was interrupted.");
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
+    return bytes;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 // ---------------------------------------------------------------------------
 // Field normalisation
 
@@ -260,6 +321,7 @@ export type ArchiveFile = {
   length?: string;
   height?: string;
   size?: string;
+  private?: string | boolean;
 };
 
 /// One playable programme inside an item: the uploaded original and the file

@@ -1,6 +1,6 @@
 manifest_version = 6
 id = "org.ersatzrs.addon.internet-archive"
-version = "0.2.0"
+version = "0.3.0"
 license = "Zlib"
 source_url = "https://github.com/bartdeijkers/ErsatzRS-addons/tree/main/addons/org.ersatzrs.addon.internet-archive"
 host_version = ">=1.2.0, <1.5.0"
@@ -20,6 +20,12 @@ id = "media-list.list.v6"
 
 [[capabilities]]
 id = "media-list.import.v1"
+
+[[capabilities]]
+id = "media-list.item-runtime.v1"
+
+[[capabilities]]
+id = "media-list.subtitles.v1"
 
 [[capabilities]]
 id = "remote-stream.list.v4"

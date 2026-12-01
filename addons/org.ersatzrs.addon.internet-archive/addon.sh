@@ -36,6 +36,18 @@ case "$operation" in
     discover | enrich)
         exec deno run --quiet --no-prompt "--allow-env=$env_names" --allow-net=archive.org "$main" "$operation"
         ;;
+    runtime-info)
+        exec deno run --quiet --no-prompt "$main" runtime-info
+        ;;
+    subtitles)
+        # Grant file access to the host's staging directory only. The request
+        # is read once and handed to both Deno processes.
+        request=$(cat)
+        staging=$(printf '%s' "$request" | deno run --quiet --no-prompt "$script_dir/libexec/staging.mts") ||
+            fail invalid-request "The subtitle request has no usable staging directory." 64
+        printf '%s' "$request" | deno run --quiet --no-prompt "--allow-env=$env_names" \
+            --allow-net=archive.org,*.archive.org "--allow-read=$staging" "--allow-write=$staging" "$main" subtitles
+        ;;
     play)
         [ -n "${FFMPEG_BIN:-}" ] || fail missing-command "The managed FFmpeg runtime is unavailable." 69
         # The FFmpeg child inherits the (host-cleared) environment, which

@@ -5,6 +5,7 @@ import { parseDate, parseRuntime, parseSource, programmes, ProviderError } from 
 import { listing, mediaListRecords, ndjson, remoteStreamRecords } from "../../../addons/org.ersatzrs.addon.internet-archive/libexec/list.mts";
 import { discover, enrich } from "../../../addons/org.ersatzrs.addon.internet-archive/libexec/import.mts";
 import { ffmpegArguments, planPlayback, seekArgument } from "../../../addons/org.ersatzrs.addon.internet-archive/libexec/play.mts";
+import { candidates, detectLanguage, runtimeInfo, subtitles, toSrt } from "../../../addons/org.ersatzrs.addon.internet-archive/libexec/subtitles.mts";
 
 // Read stdin asynchronously: a synchronous read of a large piped request can
 // fail with EAGAIN under Node.js.
@@ -26,6 +27,19 @@ const fetcher = async (url: string) => {
     throw new ProviderError(value.__error, "fixture failure", 70, value.retry as number | undefined);
   }
   return value;
+};
+
+// Subtitle downloads: file URL substring -> text, or null for a missing file.
+const downloads: [string, string | null][] = request.downloads ?? [];
+const bytesFetcher = async (url: string, limit: number) => {
+  fetched.push(url);
+  const match = downloads.find(([key]) => url.endsWith(key));
+  if (!match) throw new Error(`unexpected download ${url}`);
+  if (match[1] === null) return undefined;
+  const bytes = request.latin1
+    ? Uint8Array.from(match[1], (character) => character.charCodeAt(0))
+    : new TextEncoder().encode(match[1]);
+  return bytes.length > limit ? undefined : bytes;
 };
 
 async function run(): Promise<unknown> {
@@ -66,6 +80,20 @@ async function run(): Promise<unknown> {
       }
     case "enrich":
       return { lines: await enrich(request.request, fetcher), fetched };
+    case "language":
+      return request.values.map(([name, stem]: [string, string | null]) => detectLanguage(name, stem ?? undefined) ?? null);
+    case "candidates":
+      return candidates(request.files, programmes(request.files)[request.programme ?? 0], request.single);
+    case "to-srt":
+      return toSrt(request.text, request.format) ?? null;
+    case "runtime-info":
+      return runtimeInfo();
+    case "subtitles":
+      try {
+        return { output: await subtitles(JSON.stringify(request.request), fetcher, bytesFetcher), fetched };
+      } catch (error) {
+        return { error: (error as { code?: string }).code, fetched };
+      }
     case "seek":
       return request.values.map((value: string) => {
         try {

@@ -6,7 +6,7 @@ to build your own channels from archived television, films and other public
 video. Nothing is downloaded permanently: every programme streams from
 archive.org when it airs.
 
-Version 0.2.0 supports ErsatzRS 1.2.x, 1.3.x and 1.4.x.
+Version 0.3.0 supports ErsatzRS 1.2.x, 1.3.x and 1.4.x.
 
 ## Supported links
 
@@ -75,8 +75,34 @@ video; link the item itself to list every video.
 
 The generated Remote Streams library is scanned in one pass. Collections close
 to 10,000 items may fall back to shortened descriptions there to stay within
-the host's output limits. Subtitle tracks from the Archive's `.srt`/`.vtt`
-files and the per-item licence in the review editor are planned follow-ups.
+the host's output limits. The per-item licence in the review editor is a
+planned follow-up.
+
+## Subtitles
+
+When preferred or fallback subtitle languages are set in ErsatzRS, the add-on
+offers the subtitle files that were uploaded with an item. It downloads only
+the subtitle files, never the video, and hands ErsatzRS one SubRip track per
+requested language.
+
+- **Language** comes from the file name: `film.en.srt`, `film.nl-NL.vtt`,
+  `film.eng.srt`, `film_ENG.srt` or `film English.srt`. A file without a
+  recognisable language in its name is not used.
+- **Only manual tracks.** The Archive's own speech recognition output
+  (`*.asr.srt`, `*.asr.vtt`), files named as automatic captions and captions
+  with per-word timings (YouTube's automatic tracks) are skipped, because
+  ErsatzRS accepts manually made subtitles only. Mirrored uploads can still
+  contain machine-made captions without those markers; the add-on cannot
+  tell those apart.
+- **Formats.** SubRip is preferred; WebVTT is converted to SubRip. Text is
+  stored as UTF-8 (older Windows-1252 files are converted).
+- In an item with several videos, a subtitle file belongs to the video whose
+  name it starts with.
+
+On Linux and macOS, Deno may write only into the host's staging directory for
+the request. Windows batch files cannot read that directory from the request,
+so on Windows the subtitle step runs with general file access and the add-on
+itself writes only inside the staging directory.
 
 ## Development
 

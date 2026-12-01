@@ -13,6 +13,8 @@ if /i "%OPERATION%"=="list" goto :list
 if /i "%OPERATION%"=="play" goto :play
 if /i "%OPERATION%"=="discover" goto :import
 if /i "%OPERATION%"=="enrich" goto :import
+if /i "%OPERATION%"=="runtime-info" goto :runtime_info
+if /i "%OPERATION%"=="subtitles" goto :subtitles
 call :fail operation-failed "Unsupported add-on operation." 64
 exit /b 64
 
@@ -31,6 +33,16 @@ exit /b %ERRORLEVEL%
 
 :import
 deno.exe run --quiet --no-prompt "--allow-env=%ENV_NAMES%" --allow-net=archive.org "%MAIN%" %OPERATION%
+exit /b %ERRORLEVEL%
+
+:runtime_info
+deno.exe run --quiet --no-prompt "%MAIN%" runtime-info
+exit /b %ERRORLEVEL%
+
+:subtitles
+rem The staging directory arrives on stdin, so batch cannot narrow file
+rem access to it; the add-on writes only inside the requested directory.
+deno.exe run --quiet --no-prompt "--allow-env=%ENV_NAMES%" --allow-net=archive.org,*.archive.org --allow-read --allow-write "%MAIN%" subtitles
 exit /b %ERRORLEVEL%
 
 :play

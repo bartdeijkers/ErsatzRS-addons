@@ -6,6 +6,10 @@ All notable changes are recorded here using Keep a Changelog.
 
 ### Added
 
+- Internet Archive 0.3.0 delivers the subtitle files uploaded with an item in
+  the subtitle languages configured in ErsatzRS. WebVTT is converted to
+  SubRip; the Archive's speech recognition tracks and other automatic
+  captions are skipped.
 - Internet Archive 0.2.0 imports lists resumably: discovery is saved page by
   page and continues after an interruption, and each item's full description,
   run time and availability arrive through paced per-item detail fetching,

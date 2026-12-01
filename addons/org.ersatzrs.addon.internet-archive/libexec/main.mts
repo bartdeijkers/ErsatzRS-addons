@@ -10,6 +10,7 @@ import { ProviderError } from "./archive.mts";
 import { runImport } from "./import.mts";
 import { runList } from "./list.mts";
 import { runPlay } from "./play.mts";
+import { runtimeInfo, subtitles } from "./subtitles.mts";
 
 const env = (key: string): string | undefined => {
   const value = process.env[key];
@@ -33,8 +34,8 @@ async function readStdin(): Promise<string> {
   let size = 0;
   for await (const chunk of process.stdin) {
     size += chunk.length;
-    // Serialized import requests are capped at 512 KiB by the host.
-    if (size > 1024 * 1024) throw new ProviderError("invalid-request", "The import request is too large.", 64);
+    // Serialized import and item requests are capped at 512 KiB by the host.
+    if (size > 1024 * 1024) throw new ProviderError("invalid-request", "The request is too large.", 64);
     chunks.push(chunk);
   }
   return new TextDecoder().decode(Buffer.concat(chunks));
@@ -60,6 +61,13 @@ async function main(operation: string | undefined): Promise<number> {
       return 0;
     case "play":
       return await runPlay(env);
+    case "runtime-info":
+      await readStdin();
+      await write(runtimeInfo());
+      return 0;
+    case "subtitles":
+      await write(await subtitles(await readStdin()));
+      return 0;
     default:
       throw new ProviderError("operation-failed", "Unsupported add-on operation.", 64);
   }

@@ -4,6 +4,14 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+
+- Jukebox teletext 0.1.0 displays the current collection’s three-digit clip codes
+  on numbered teletext pages alongside the programme guide.
+- Video jukebox 0.1.0 assigns stable three-digit request codes per collection and
+  supplies configurable viewer instructions for channels using that edition.
+  New videos skip the named code ranges reserved by the operator.
+
 ## [0.13.0] - 2026-12-01
 
 ### Added

@@ -6,6 +6,27 @@ All notable changes are recorded here using Keep a Changelog.
 
 ### Added
 
+- Internet Archive 0.2.0 imports lists resumably: discovery is saved page by
+  page and continues after an interruption, and each item's full description,
+  run time and availability arrive through paced per-item detail fetching,
+  retrying after the Archive's `Retry-After` delay when it asks to slow down.
+
+### Fixed
+
+- Internet Archive searches and collections above one result page no longer
+  repeat their first page and stop at 5,000 items; paging now uses stable,
+  identifier-sorted Advanced Search pages.
+
+## [0.12.1] - 2026-11-30
+
+### Changed
+
+- Internet Archive 0.1.1 can be installed and enabled on ErsatzRS 1.4.x and retains support for 1.2.x and 1.3.x.
+
+## [0.12.0] - 2026-11-30
+
+### Added
+
 - Internet Archive 0.1.0: import public archive.org items, collections and
   searches as add-on lists, with one entry per uploaded video, mapped
   metadata, automatic `archive.org` source selection, and unavailable markers
@@ -16,6 +37,10 @@ All notable changes are recorded here using Keep a Changelog.
   Supports ErsatzRS 1.2 and 1.3. Requires Deno, or Node.js 22.18+ on
   Linux ARMv7.
 - A separately installable X-Ray and IMDb trivia producer reads per-item sidecars to create teletext pages 230 and 231. The Reveal key exposes spoilers for the current programme.
+
+### Fixed
+
+- Offline bundles exclude Python bytecode generated while testing the sidecar tools.
 
 ## [0.11.15] - 2026-11-27
 
@@ -164,7 +189,9 @@ All notable changes are recorded here using Keep a Changelog.
   distinguish updated, already current, manual update required, and failed
   outcomes without exposing native diagnostic text.
 
-[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.15...HEAD
+[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.12.0...v0.12.1
+[0.12.0]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.15...v0.12.0
 [0.11.15]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.13...v0.11.15
 [0.11.14]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.13...v0.11.14
 [0.11.13]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.12...v0.11.13

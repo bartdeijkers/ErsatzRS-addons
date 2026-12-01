@@ -6,6 +6,8 @@ to build your own channels from archived television, films and other public
 video. Nothing is downloaded permanently: every programme streams from
 archive.org when it airs.
 
+Version 0.2.0 supports ErsatzRS 1.2.x, 1.3.x and 1.4.x.
+
 ## Supported links
 
 Paste one of these links when you add a list in **Settings > Add-ons**:

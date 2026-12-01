@@ -4,6 +4,8 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-01
+
 ### Added
 
 - Internet Archive 0.3.0 delivers the subtitle files uploaded with an item in
@@ -193,7 +195,8 @@ All notable changes are recorded here using Keep a Changelog.
   distinguish updated, already current, manual update required, and failed
   outcomes without exposing native diagnostic text.
 
-[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.12.1...HEAD
+[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.15...v0.12.0
 [0.11.15]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.13...v0.11.15

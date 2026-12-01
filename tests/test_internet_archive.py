@@ -18,7 +18,7 @@ PACKAGE = ROOT / "addons" / "org.ersatzrs.addon.internet-archive"
 HARNESS = ROOT / "tests" / "fixtures" / "internet-archive" / "harness.mts"
 VALIDATOR = ROOT / "tools" / "validator" / "ersatzrs-addon-validator-x86_64-unknown-linux-gnu"
 METADATA = "https://archive.org/metadata/"
-SCRAPE = "https://archive.org/services/search/v1/scrape"
+SEARCH = "https://archive.org/advancedsearch.php"
 
 REMOTE_STREAM_V4_FIELDS = {
     "id", "url", "title", "duration_seconds", "thumbnail_url", "is_live", "plot",
@@ -71,15 +71,17 @@ SINGLE = video_item(
 )
 
 COLLECTION = {"metadata": {"identifier": "fixture-collection", "mediatype": "collection", "title": "Fixture Collection"}}
-PAGE_ONE = {
-    "items": [
-        {"identifier": "first-item", "title": "First", "date": "1990-01-01T00:00:00Z", "runtime": "22:44",
-         "collection": ["feature_films"]},
-        {"identifier": "second-item", "title": "Second", "subject": ["a", "b"]},
-    ],
-    "cursor": "next-page",
-}
-PAGE_TWO = {"items": [{"identifier": "third-item", "title": "Third", "runtime": "1:05:12"}]}
+FIRST = {"identifier": "first-item", "title": "First", "date": "1990-01-01T00:00:00Z", "runtime": "22:44",
+         "collection": ["feature_films"]}
+SECOND = {"identifier": "second-item", "title": "Second", "subject": ["a", "b"]}
+THIRD = {"identifier": "third-item", "title": "Third", "runtime": "1:05:12"}
+
+
+def search_page(*docs: dict, total: int | None = None) -> dict:
+    return {"response": {"numFound": len(docs) if total is None else total, "start": 0, "docs": list(docs)}}
+
+
+ALL_RESULTS = search_page(FIRST, SECOND, THIRD)
 
 
 def runtime_command() -> list[str] | None:
@@ -199,14 +201,11 @@ class InternetArchiveTests(unittest.TestCase):
         self.validate(rows)
 
     def test_collection_and_search_records_follow_both_contracts(self) -> None:
-        # Discover the exact first-page URL, then serve the cursor page for it.
-        first = self.harness({"op": "media-list", "url": "https://archive.org/details/fixture-collection",
-                              "responses": [[METADATA, COLLECTION], [SCRAPE, PAGE_TWO]]})["fetched"][1]
-        self.assertIn("q=%28collection%3A%28fixture-collection%29%29+AND+mediatype%3A%28movies%29", first)
-        cursor_prefix = first + "&cursor=next-page"
-        responses = [[METADATA, COLLECTION], [SCRAPE, PAGE_ONE], [cursor_prefix, PAGE_TWO]]
+        responses = [[METADATA, COLLECTION], [SEARCH, ALL_RESULTS]]
         rows, fetched = self.records("media-list", "https://archive.org/details/fixture-collection", responses)
-        self.assertEqual(fetched[-1], cursor_prefix)
+        self.assertIn("q=%28collection%3A%28fixture-collection%29%29+AND+mediatype%3A%28movies%29", fetched[1])
+        self.assertIn("sort%5B%5D=identifier+asc", fetched[1])
+        self.assertIn("rows=1000&page=1&output=json", fetched[1])
         self.assertEqual(rows[0]["name"], "Fixture Collection")
         self.assertEqual([row["provider_id"] for row in rows[1:]], ["first-item", "second-item", "third-item"])
         self.assertEqual(rows[1]["content_kind"], "movie")
@@ -215,17 +214,22 @@ class InternetArchiveTests(unittest.TestCase):
         self.validate(rows)
 
         search = "https://archive.org/search?query=fixture"
-        first = self.harness({"op": "remote-stream", "url": search, "responses": [[SCRAPE, PAGE_TWO]]})["fetched"][0]
-        responses = [[SCRAPE, PAGE_ONE], [first + "&cursor=next-page", PAGE_TWO]]
-        streams, _ = self.records("remote-stream", search, responses)
+        streams, _ = self.records("remote-stream", search, [[SEARCH, ALL_RESULTS]])
         self.assertEqual([row["id"] for row in streams], ["first-item", "second-item", "third-item"])
         for row in streams:
             self.assertLessEqual(set(row), REMOTE_STREAM_V4_FIELDS)
             self.assertEqual(row["liveness"], "finite")
         self.assertEqual(streams[0]["release_date"], "1990-01-01T00:00:00Z")
         self.assertEqual(streams[1]["tags"], ["a", "b"])
-        compact, _ = self.records("remote-stream", search, responses, compact=True)
+        compact, _ = self.records("remote-stream", search, [[SEARCH, ALL_RESULTS]], compact=True)
         self.assertNotIn("tags", compact[1])
+
+    def test_line_separators_are_escaped_in_output(self) -> None:
+        odd = dict(FIRST, description="before\u2028after")
+        result = self.harness({"op": "media-list", "url": "https://archive.org/search?query=x",
+                               "responses": [[SEARCH, search_page(odd)]]})
+        self.assertNotIn("\u2028", result["lines"])
+        self.assertIn("\\u2028", result["lines"])
 
     def test_playback_streams_the_chosen_file_with_the_host_seek(self) -> None:
         result = self.harness({"op": "play", "url": "https://archive.org/details/fixture-series/episode_02.avi",
@@ -255,10 +259,147 @@ class InternetArchiveTests(unittest.TestCase):
                                        "responses": []}), {"error": "unsupported-url"})
 
     def test_repeated_search_results_are_listed_once(self) -> None:
-        rows, fetched = self.records("media-list", "https://archive.org/search?query=fixture", [[SCRAPE, PAGE_ONE]])
-        self.assertEqual(len(fetched), 2)
+        rows, fetched = self.records("media-list", "https://archive.org/search?query=fixture",
+                                     [[SEARCH, search_page(FIRST, SECOND, FIRST)]])
+        self.assertEqual(len(fetched), 1)
         self.assertEqual([row["provider_id"] for row in rows[1:]], ["first-item", "second-item"])
         self.assertEqual(rows[0]["name"], "Internet Archive: fixture")
+
+    # -- media-list.import.v1 -------------------------------------------------
+
+    def discover(self, url: str, responses: list, cursor: str | None = None, max_items: int = 250,
+                 max_output_bytes: int = 4 * 1024 * 1024, capability: str = "media-list.list.v6"):
+        request = {"source_url": url, "record_capability": capability,
+                   "limits": {"max_items": max_items, "max_output_bytes": max_output_bytes}}
+        if cursor is not None:
+            request["cursor"] = cursor
+        result = self.harness({"op": "discover", "request": request, "responses": responses})
+        if "error" in result:
+            return result
+        return [json.loads(line) for line in result["lines"].split("\n") if line], result["fetched"]
+
+    def walk(self, url: str, responses: list, **limits) -> tuple[list[list[dict]], list[str]]:
+        pages, fetched, cursor = [], [], None
+        for _ in range(50):
+            rows, calls = self.discover(url, responses, cursor, **limits)
+            pages.append(rows)
+            fetched += calls
+            header = rows[0]
+            self.assertEqual(header["record_type"], "page")
+            if header["complete"]:
+                self.assertNotIn("next_cursor", header)
+                return pages, fetched
+            self.assertLessEqual(len(header["next_cursor"].encode()), 4096)
+            self.assertNotEqual(header["next_cursor"], cursor)
+            cursor = header["next_cursor"]
+        self.fail("discovery did not complete")
+
+    def test_discover_pages_a_collection_with_stable_ranks(self) -> None:
+        responses = [
+            [METADATA, COLLECTION],
+            ["rows=2&page=1&", search_page(FIRST, SECOND, total=3)],
+            ["rows=2&page=2&", search_page(THIRD, total=3)],
+        ]
+        pages, fetched = self.walk("https://archive.org/details/fixture-collection", responses, max_items=2)
+        self.assertEqual(len(pages), 2)
+        self.assertEqual(pages[0][1]["record_type"], "list")
+        self.assertEqual(pages[0][1]["name"], "Fixture Collection")
+        self.assertFalse(any(row["record_type"] == "list" for row in pages[1]))
+        items = [row for page in pages for row in page if row["record_type"] == "item"]
+        self.assertEqual([(row["provider_id"], row["rank"]) for row in items],
+                         [("first-item", 0), ("second-item", 1), ("third-item", 2)])
+        self.assertEqual({row["metadata"]["collection"] for row in items}, {"Fixture Collection"})
+        self.assertEqual(pages[0][0]["total_hint"], 3)
+        self.assertIsNone(pages[0][0]["revision_token"])
+        self.assertTrue(any("rows=2&page=2&" in url for url in fetched))
+        self.validate([row for page in pages for row in page[1:]])
+
+    def test_discover_splits_a_search_page_at_the_output_limit(self) -> None:
+        docs = [dict(identifier=f"item-{index:02d}", title=f"Item {index}", description="x" * 3900)
+                for index in range(30)]
+        pages, fetched = self.walk("https://archive.org/search?query=long", [[SEARCH, search_page(*docs)]],
+                                   max_output_bytes=64 * 1024)
+        self.assertGreater(len(pages), 1)
+        for page in pages:
+            self.assertLessEqual(sum(len(json.dumps(row)) + 1 for row in page), 64 * 1024)
+        items = [row for page in pages for row in page if row["record_type"] == "item"]
+        self.assertEqual([row["provider_id"] for row in items], [doc["identifier"] for doc in docs])
+        self.assertEqual([row["rank"] for row in items], list(range(30)))
+        # Resuming inside the same search page refetches that page only.
+        self.assertTrue(all("page=1&" in url for url in fetched))
+
+    def test_discover_pages_an_items_programmes(self) -> None:
+        pages, _ = self.walk("https://archive.org/details/fixture-series", [[METADATA, SERIES]], max_items=1)
+        items = [row for page in pages for row in page if row["record_type"] == "item"]
+        self.assertEqual([(row["provider_id"], row["rank"]) for row in items],
+                         [("fixture-series/episode_01.mpeg", 0), ("fixture-series/episode_02.avi", 1)])
+        self.assertEqual(pages[0][0]["total_hint"], 2)
+
+    def test_discover_rejects_foreign_cursors_and_record_schemas(self) -> None:
+        for cursor in ["not json", '{"t":"x"}', '{"t":"s","p":-1,"n":2,"k":0,"r":0}', '{"t":"o","o":9,"r":9}']:
+            with self.subTest(cursor=cursor):
+                result = self.discover("https://archive.org/details/fixture-series", [[METADATA, SERIES]], cursor)
+                self.assertEqual(result["error"], "invalid-cursor")
+        result = self.discover("https://archive.org/details/fixture-series", [[METADATA, SERIES]],
+                               '{"t":"s","p":0,"n":2,"k":0,"r":0}')
+        self.assertEqual(result["error"], "invalid-cursor")
+        result = self.discover("https://archive.org/details/fixture-series", [], capability="media-list.list.v4")
+        self.assertEqual(result["error"], "unsupported-record-capability")
+
+    def enrich(self, item: dict, responses: list) -> list[dict]:
+        request = {"source_url": "https://archive.org/details/fixture-collection",
+                   "record_capability": "media-list.list.v6", "provider_id": item["provider_id"],
+                   "overview_fingerprint": "fixture", "item": item}
+        result = self.harness({"op": "enrich", "request": request, "responses": responses})
+        return [json.loads(line) for line in result["lines"].split("\n") if line]
+
+    def stub(self, provider_id: str, url: str, rank: int = 4) -> dict:
+        return {"record_type": "item", "provider_id": provider_id, "rank": rank, "display_title": "Stub",
+                "title": "Stub", "kind": "remote_stream", "source_url": url, "availability": "available",
+                "content_kind": "auto", "metadata": {"collection": "Fixture Collection"}}
+
+    def test_enrich_completes_a_collection_stub_from_the_item(self) -> None:
+        rows = self.enrich(self.stub("fixture-series", "https://archive.org/details/fixture-series"),
+                           [[METADATA, SERIES]])
+        self.assertEqual(rows[0], {"record_type": "outcome", "outcome": "complete"})
+        item = rows[1]
+        self.assertEqual((item["provider_id"], item["rank"]), ("fixture-series", 4))
+        self.assertEqual(item["source_url"], "https://archive.org/details/fixture-series")
+        self.assertEqual(item["title"], "Fixture Series")
+        self.assertEqual(item["duration_seconds"], 1400)
+        self.assertEqual(item["metadata"]["collection"], "Fixture Collection")
+        self.assertEqual(item["metadata"]["plot"], "First line.\n\nSecond & last.")
+        self.validate([{"record_type": "list", "provider_id": "x", "name": "x"}, item])
+
+    def test_enrich_keeps_a_single_programme_identity(self) -> None:
+        url = "https://archive.org/details/fixture-series/episode_02.avi"
+        rows = self.enrich(self.stub("fixture-series/episode_02.avi", url), [[METADATA, SERIES]])
+        self.assertEqual(rows[0]["outcome"], "complete")
+        self.assertEqual(rows[1]["provider_id"], "fixture-series/episode_02.avi")
+        self.assertEqual(rows[1]["duration_seconds"], 1500)
+
+    def test_enrich_reports_withdrawn_items_as_unavailable(self) -> None:
+        for document in [{}, {"is_dark": True, "metadata": {"title": "Gone"}},
+                         video_item("fixture-series", [{"name": "readme.txt", "source": "original"}])]:
+            with self.subTest(document=document):
+                rows = self.enrich(self.stub("fixture-series", "https://archive.org/details/fixture-series"),
+                                   [[METADATA, document]])
+                self.assertEqual(rows[0]["outcome"], "unavailable")
+                self.assertEqual((rows[1]["provider_id"], rows[1]["availability"]), ("fixture-series", "unavailable"))
+                self.assertEqual(rows[1]["availability_reason_code"], "unavailable")
+
+    def test_enrich_failures_never_carry_an_item(self) -> None:
+        stub = self.stub("fixture-series", "https://archive.org/details/fixture-series")
+        rows = self.enrich(stub, [[METADATA, {"__error": "provider-rate-limited", "retry": 30}]])
+        self.assertEqual(rows, [{"record_type": "outcome", "outcome": "transient_failure",
+                                 "code": "provider-rate-limited", "retry_after_seconds": 30}])
+        rows = self.enrich(stub, [[METADATA, {"__error": "provider-unreachable"}]])
+        self.assertEqual(rows, [{"record_type": "outcome", "outcome": "transient_failure", "code": "provider-unreachable"}])
+        rows = self.enrich(stub, [[METADATA, {"__error": "provider-invalid-response"}]])
+        self.assertEqual(rows, [{"record_type": "outcome", "outcome": "permanent_failure",
+                                 "code": "provider-invalid-response"}])
+        rows = self.enrich(self.stub("x", "https://example.test/x"), [])
+        self.assertEqual(rows, [{"record_type": "outcome", "outcome": "permanent_failure", "code": "missing-item-url"}])
 
     def test_seek_values(self) -> None:
         self.assertEqual(
@@ -320,6 +461,8 @@ class InternetArchiveEntrypointTests(unittest.TestCase):
         text = (PACKAGE / "addon.bat").read_text(encoding="utf-8")
         for operation in ("check", "list", "play"):
             self.assertIn(f'if /i "%OPERATION%"=="{operation}" goto :{operation}', text)
+        for operation in ("discover", "enrich"):
+            self.assertIn(f'if /i "%OPERATION%"=="{operation}" goto :import', text)
         self.assertIn("--allow-net=archive.org", text)
 
 

@@ -11,6 +11,8 @@ if errorlevel 1 goto :missing_runtime
 if /i "%OPERATION%"=="check" goto :check
 if /i "%OPERATION%"=="list" goto :list
 if /i "%OPERATION%"=="play" goto :play
+if /i "%OPERATION%"=="discover" goto :import
+if /i "%OPERATION%"=="enrich" goto :import
 call :fail operation-failed "Unsupported add-on operation." 64
 exit /b 64
 
@@ -25,6 +27,10 @@ exit /b %ERRORLEVEL%
 
 :list
 deno.exe run --quiet --no-prompt "--allow-env=%ENV_NAMES%" --allow-net=archive.org "%MAIN%" list
+exit /b %ERRORLEVEL%
+
+:import
+deno.exe run --quiet --no-prompt "--allow-env=%ENV_NAMES%" --allow-net=archive.org "%MAIN%" %OPERATION%
 exit /b %ERRORLEVEL%
 
 :play

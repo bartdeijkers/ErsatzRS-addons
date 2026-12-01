@@ -4,6 +4,19 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+
+- Internet Archive 0.2.0 imports lists resumably: discovery is saved page by
+  page and continues after an interruption, and each item's full description,
+  run time and availability arrive through paced per-item detail fetching,
+  retrying after the Archive's `Retry-After` delay when it asks to slow down.
+
+### Fixed
+
+- Internet Archive searches and collections above one result page no longer
+  repeat their first page and stop at 5,000 items; paging now uses stable,
+  identifier-sorted Advanced Search pages.
+
 ## [0.12.1] - 2026-11-30
 
 ### Changed
@@ -19,6 +32,8 @@ All notable changes are recorded here using Keep a Changelog.
   metadata, automatic `archive.org` source selection, and unavailable markers
   for withdrawn or lending-restricted items. Programmes stream from archive.org
   through the managed FFmpeg runtime without re-encoding and support seeking.
+  Lists import resumably page by page with paced per-item details, and search
+  and collection paging uses stable identifier-sorted Advanced Search pages.
   Supports ErsatzRS 1.2 and 1.3. Requires Deno, or Node.js 22.18+ on
   Linux ARMv7.
 - A separately installable X-Ray and IMDb trivia producer reads per-item sidecars to create teletext pages 230 and 231. The Reveal key exposes spoilers for the current programme.

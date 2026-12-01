@@ -12,6 +12,7 @@ import {
   fetchJson,
   itemAvailability,
   itemMetadata,
+  jsonLine,
   type Json,
   MAX_ITEMS,
   parseDate,
@@ -62,7 +63,7 @@ function readableFileTitle(file: string): string {
   return stem.replace(/[_]+/g, " ").replace(/\s+/g, " ").trim() || file;
 }
 
-function fromSearchResult(result: Json): Entry | undefined {
+export function fromSearchResult(result: Json): Entry | undefined {
   const identifier = String(result.identifier);
   const title = text(result.title, 500) ?? identifier;
   const { year, date } = parseDate(result.date ?? result.year);
@@ -84,7 +85,9 @@ function fromSearchResult(result: Json): Entry | undefined {
   };
 }
 
-function fromItem(identifier: string, document: Json, onlyFile?: string): Entry[] {
+/// Map one item's metadata. `whole` keeps a multi-video item as a single
+/// entry (its first programme plays), as collection and search lists show it.
+export function fromItem(identifier: string, document: Json, onlyFile?: string, whole = false): Entry[] {
   const metadata = (document.metadata ?? {}) as Json;
   const state = itemAvailability(document);
   const title = text(metadata.title, 500) ?? identifier;
@@ -114,6 +117,7 @@ function fromItem(identifier: string, document: Json, onlyFile?: string): Entry[
   if (found.length === 0) {
     throw new ProviderError("no-video", "This archive.org item has no video files.", 65);
   }
+  if (whole && onlyFile === undefined) found = found.slice(0, 1);
   const single = found.length === 1 && onlyFile === undefined;
   return found.flatMap((programme) => {
     const providerId = single ? identifier : `${identifier}/${programme.original}`;
@@ -204,9 +208,9 @@ function metadataDocument(entry: Entry, collection: string | undefined, plotLimi
   };
 }
 
-export function mediaListRecords(list: Listing, plotLimit = 4_000): Json[] {
+export function listRecord(list: Omit<Listing, "entries">): Json {
   const thumb = list.identifier ? thumbnailUrl(list.identifier) : undefined;
-  const records: Json[] = [{
+  return {
     record_type: "list",
     provider_id: list.sourceUrl,
     name: list.name,
@@ -217,33 +221,40 @@ export function mediaListRecords(list: Listing, plotLimit = 4_000): Json[] {
       artwork: thumb ? [{ url: thumb, role: "fanart" }] : [],
       guids: [`internet-archive-list://${list.sourceUrl}`],
     },
-  }];
-  list.entries.slice(0, MAX_ITEMS).forEach((entry, rank) => {
-    const thumbUrl = thumbnailUrl(entry.identifier);
-    const record: Json = {
-      record_type: "item",
-      provider_id: entry.providerId,
-      rank,
-      display_title: entry.title,
-      title: entry.title,
-      year: entry.year ?? null,
-      kind: "remote_stream",
-      guids: [guid(entry)],
-      source_url: entry.url,
-      availability: entry.availability,
-      content_kind: contentKind(entry),
-      duration_seconds: entry.durationSeconds ?? null,
-      additional_image_urls: thumbUrl ? [thumbUrl] : null,
-      metadata: metadataDocument(entry, list.name, plotLimit),
-      liveness: "finite",
-    };
-    if (entry.availability === "unavailable") {
-      record.availability_reason = "not_playable";
-      record.availability_reason_code = entry.reason ?? "unavailable";
-    }
-    records.push(record);
-  });
-  return records;
+  };
+}
+
+export function itemRecord(entry: Entry, rank: number, collection: string | undefined, plotLimit = 4_000): Json {
+  const thumbUrl = thumbnailUrl(entry.identifier);
+  const record: Json = {
+    record_type: "item",
+    provider_id: entry.providerId,
+    rank,
+    display_title: entry.title,
+    title: entry.title,
+    year: entry.year ?? null,
+    kind: "remote_stream",
+    guids: [guid(entry)],
+    source_url: entry.url,
+    availability: entry.availability,
+    content_kind: contentKind(entry),
+    duration_seconds: entry.durationSeconds ?? null,
+    additional_image_urls: thumbUrl ? [thumbUrl] : null,
+    metadata: metadataDocument(entry, collection, plotLimit),
+    liveness: "finite",
+  };
+  if (entry.availability === "unavailable") {
+    record.availability_reason = "not_playable";
+    record.availability_reason_code = entry.reason ?? "unavailable";
+  }
+  return record;
+}
+
+export function mediaListRecords(list: Listing, plotLimit = 4_000): Json[] {
+  return [
+    listRecord(list),
+    ...list.entries.slice(0, MAX_ITEMS).map((entry, rank) => itemRecord(entry, rank, list.name, plotLimit)),
+  ];
 }
 
 export function remoteStreamRecords(list: Listing, compact = false): Json[] {
@@ -275,7 +286,7 @@ export function remoteStreamRecords(list: Listing, compact = false): Json[] {
 
 /// Serialise records as NDJSON, dropping JSON `undefined` members.
 export function ndjson(records: Json[]): string {
-  return records.map((record) => JSON.stringify(record)).join("\n") + "\n";
+  return records.map(jsonLine).join("");
 }
 
 // Stay safely below the host's stdout caps (16 MiB media list, 8 MiB

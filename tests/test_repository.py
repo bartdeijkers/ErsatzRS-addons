@@ -1363,7 +1363,8 @@ exit 0
 
         no_chapters = subprocess.run(
             ["deno", "run", "--quiet", str(source)],
-            input=json.dumps({"id": "video-2", "chapters": None}) + "\n",
+            input="\ufeff" + json.dumps({"id": "video-2", "chapters": None}) + "\n",
+            encoding="utf-8",
             check=True,
             capture_output=True,
             text=True,
@@ -2676,9 +2677,10 @@ printf '%s\n' '{"title":"Fixture playlist","description":"Fixture list descripti
             self.assertIn("watch?v=video-1", all_calls[1])
 
             item_metadata = subprocess.run(
-                [*command, "item"], capture_output=True, check=True, text=True,
+                [*command, "item"], capture_output=True, text=True,
                 env={**environment, "ERSATZRS_REMOTE_STREAM_ITEM_IDS": "video-1"},
             )
+            self.assertEqual(item_metadata.returncode, 0, item_metadata.stderr)
             item = json.loads(item_metadata.stdout)
             self.assertEqual(item["chapter_input"], "0:20 Intro")
             self.assertEqual(item["thumbnail_url"], fallback)

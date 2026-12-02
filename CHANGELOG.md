@@ -4,6 +4,14 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-02
+
+### Fixed
+
+- yt-dlp 0.11.16 accepts the byte order mark that Windows PowerShell can add
+  to item metadata. This release delivers the YouTube thumbnail fallback in
+  the offline bundle after Windows validation blocked the v0.13.1 attachment.
+
 ## [0.13.1] - 2026-12-02
 
 ### Fixed
@@ -202,7 +210,8 @@ All notable changes are recorded here using Keep a Changelog.
   distinguish updated, already current, manual update required, and failed
   outcomes without exposing native diagnostic text.
 
-[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.13.2...HEAD
+[0.13.2]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.12.0...v0.12.1

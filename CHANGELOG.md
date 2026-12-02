@@ -4,6 +4,13 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-02
+
+### Fixed
+
+- yt-dlp 0.11.15 uses a smaller YouTube thumbnail when the highest-resolution
+  image is missing, so imported videos can still display artwork.
+
 ## [0.13.0] - 2026-12-01
 
 ### Added
@@ -195,7 +202,8 @@ All notable changes are recorded here using Keep a Changelog.
   distinguish updated, already current, manual update required, and failed
   outcomes without exposing native diagnostic text.
 
-[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.11.15...v0.12.0

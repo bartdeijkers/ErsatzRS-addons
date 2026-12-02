@@ -1,3 +1,9 @@
+import {
+  artwork,
+  reportedThumbnail,
+  safeHttpsUrl,
+  selectThumbnail,
+} from "./thumbnails.ts";
 import { sourceRatings, sourceStudio } from "./metadata-fields.ts";
 import { boundedCommand, browserArguments } from "./item-options.ts";
 
@@ -36,7 +42,6 @@ interface ProviderResult {
   stderr: string;
 }
 
-const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const ytDlp = Deno.env.get("YT_DLP_BIN")?.trim() || "yt-dlp";
 
@@ -87,20 +92,6 @@ function values(...candidates: unknown[]): string[] {
     if (result.length === 1024) break;
   }
   return result;
-}
-
-function safeHttpsUrl(value: unknown): string | undefined {
-  const candidate = text(value);
-  if (!candidate || encoder.encode(candidate).length > 2048) return undefined;
-  try {
-    const url = new URL(candidate);
-    return url.protocol === "https:" && url.hostname && !url.username &&
-        !url.password
-      ? url.toString()
-      : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function releaseDate(entry: JsonObject): string | undefined {
@@ -208,33 +199,6 @@ function contentKind(entry: JsonObject): string {
   return "auto";
 }
 
-function artwork(entry: JsonObject, role: "fanart" | "thumb"): JsonObject[] {
-  const thumbnails = Array.isArray(entry.thumbnails)
-    ? [...entry.thumbnails].reverse().map(object).filter(
-      Boolean,
-    ) as JsonObject[]
-    : [];
-  const candidates = [
-    ...thumbnails,
-    {
-      url: entry.thumbnail,
-      width: entry.thumbnail_width,
-      height: entry.thumbnail_height,
-    },
-  ];
-  for (const candidate of candidates) {
-    const url = safeHttpsUrl(candidate.url);
-    if (!url) continue;
-    const result: JsonObject = { url, role };
-    const width = positiveInteger(candidate.width);
-    const height = positiveInteger(candidate.height);
-    if (width) result.width = width;
-    if (height) result.height = height;
-    return [result];
-  }
-  return [];
-}
-
 function people(entry: JsonObject): JsonObject[] {
   const result: JsonObject[] = [];
   const channel = text(entry.channel);
@@ -248,7 +212,11 @@ function people(entry: JsonObject): JsonObject[] {
   return result;
 }
 
-function metadata(entry: JsonObject, collection?: string): JsonObject {
+function metadata(
+  entry: JsonObject,
+  itemArtwork: JsonObject[],
+  collection?: string,
+): JsonObject {
   const channel = text(entry.channel) ?? text(entry.uploader);
   const date = releaseDate(entry);
   const season = integer(entry.season_number);
@@ -271,7 +239,7 @@ function metadata(entry: JsonObject, collection?: string): JsonObject {
     original_broadcasters: values(channel),
     broadcasters: values(channel),
     collection: text(entry.album) ?? text(collection),
-    artwork: artwork(entry, "thumb"),
+    artwork: itemArtwork,
     guids: text(entry.id) ? [`yt-dlp://${text(entry.id)}`] : [],
   };
 }
@@ -280,6 +248,7 @@ function providerItem(
   entry: JsonObject,
   rank: number,
   collection?: string,
+  itemArtwork = artwork(reportedThumbnail(entry), "thumb"),
 ): JsonObject | undefined {
   const id = text(entry.id);
   const sourceUrl = safeHttpsUrl(entry.webpage_url) ??
@@ -328,10 +297,8 @@ function providerItem(
         ? Math.round(duration)
         : undefined,
     liveness: liveness(entry),
-    additional_image_urls: artwork(entry, "thumb").map((candidate) =>
-      candidate.url
-    ),
-    metadata: metadata(entry, collection),
+    additional_image_urls: itemArtwork.map((candidate) => candidate.url),
+    metadata: metadata(entry, itemArtwork, collection),
   };
   return row;
 }
@@ -415,7 +382,7 @@ function listRecord(
       people: people(playlist),
       original_broadcasters: values(channel),
       broadcasters: values(channel),
-      artwork: artwork(playlist, "fanart"),
+      artwork: artwork(reportedThumbnail(playlist), "fanart"),
       guids: values(
         playlistId && `yt-dlp-playlist://${playlistId}`,
         videoId && `yt-dlp://${videoId}`,
@@ -785,6 +752,7 @@ async function enrich(
     entry,
     rank,
     text(object(request.item.metadata)?.collection),
+    artwork(await selectThumbnail(entry), "thumb"),
   );
   if (!mapped) {
     emit({

@@ -1,3 +1,6 @@
+import { createInterface } from "node:readline";
+import { stdin } from "node:process";
+import { reportedThumbnail, selectThumbnail } from "./thumbnails.ts";
 import { sourceRatings } from "./metadata-fields.ts";
 interface Chapter {
   start_time?: number;
@@ -46,13 +49,9 @@ function chapterInput(chapters: Chapter[] | undefined): string | undefined {
   return lines.length > 0 ? lines.join("\n") : undefined;
 }
 
-const decoder = new TextDecoder();
-let buffered = "";
-for await (const chunk of Deno.stdin.readable) {
-  buffered += decoder.decode(chunk, { stream: true });
-}
-buffered += decoder.decode();
-for (const line of buffered.split(/\r?\n/)) {
+const lines = createInterface({ input: stdin, crlfDelay: Infinity });
+let probeBudgetMs = 8_000;
+for await (const line of lines) {
   if (!line.trim()) continue;
   const item = JSON.parse(line) as Metadata;
   if (!item.id) continue;
@@ -67,6 +66,13 @@ for (const line of buffered.split(/\r?\n/)) {
   const releaseDate = rawDate?.match(/^\d{8}$/)
     ? `${rawDate.slice(0, 4)}-${rawDate.slice(4, 6)}-${rawDate.slice(6, 8)}`
     : rawDate ?? null;
+  // The provider may spend seconds extracting the next row on Windows.
+  // Count only thumbnail selection against this batch's probe budget.
+  const start = performance.now();
+  const thumbnail = probeBudgetMs > 0
+    ? await selectThumbnail(item, AbortSignal.timeout(Math.ceil(probeBudgetMs)))
+    : reportedThumbnail(item);
+  probeBudgetMs -= performance.now() - start;
   const row: Record<string, unknown> = {
     provider_id: item.id,
     plot: item.description ?? null,
@@ -75,7 +81,7 @@ for (const line of buffered.split(/\r?\n/)) {
     content_rating: sourceRatings(item.age_limit)[0] ?? null,
     genres: item.categories ?? [],
     tags: item.tags ?? [],
-    thumbnail_url: item.thumbnail ?? null,
+    thumbnail_url: thumbnail?.url ?? null,
     availability,
     availability_reason: availability === "unavailable" ? "not_playable" : null,
   };

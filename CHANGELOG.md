@@ -4,6 +4,11 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+### Fixed
+
+- yt-dlp 0.11.15 uses a smaller YouTube thumbnail when the highest-resolution
+  image is missing, so imported videos can still display artwork.
+
 ## [0.13.0] - 2026-12-01
 
 ### Added

@@ -1396,14 +1396,6 @@ exit 0
             self.assertEqual(calls.read_text(encoding="utf-8"), "x")
             self.assertEqual(json.loads(result.stdout)["chapter_input"], "0:00 Intro")
 
-    def test_yt_dlp_chapter_rounding_is_owned_by_both_package_entrypoints(self) -> None:
-        posix = (ROOT / "addons" / "org.ersatzrs.addon.yt-dlp" / "libexec" / "item-metadata.ts").read_text(encoding="utf-8")
-        windows = (ROOT / "addons" / "org.ersatzrs.addon.yt-dlp" / "libexec" / "item-metadata.ps1").read_text(encoding="utf-8")
-        self.assertIn("Math.round", posix)
-        self.assertIn("[Math]::Round", windows)
-        self.assertIn("chapter_input", posix)
-        self.assertIn("chapter_input", windows)
-
     @unittest.skipUnless(pathlib.Path("/bin/sh").exists() and shutil.which("deno"), "POSIX shell and deno required")
     def test_fragment_playback_strips_bounds_and_applies_seek_and_duration(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -2566,9 +2558,13 @@ printf '%s\n' '{"title":"Fixture playlist","description":"Fixture list descripti
                 '"description":"Detailed plot",'
                 '"webpage_url":"https://www.youtube.com/watch?v=video-1",'
                 '"availability":"public","duration":43,"upload_date":"20240822",'
-                '"thumbnail":"https://images.example.test/detail.jpg",'
+                '"thumbnail":"https://i.ytimg.com/vi_webp/fixture0001/maxresdefault.webp",'
+                '"thumbnails":[{"url":"https://i.ytimg.com/vi/fixture0001/hqdefault.jpg",'
+                '"width":480,"height":360},'
+                '{"url":"https://i.ytimg.com/vi_webp/fixture0001/maxresdefault.webp"}],'
                 '"live_status":"not_live","categories":["Documentary"],'
                 '"channel":"Fixture Channel","tags":["archive"],"language":"en",'
+                '"chapters":[{"start_time":19.6,"title":"Intro"}],'
                 '"age_limit":0,"release_date":"20240820"}\n',
                 encoding="utf-8",
             )
@@ -2659,6 +2655,11 @@ printf '%s\n' '{"title":"Fixture playlist","description":"Fixture list descripti
             self.assertEqual(detail_rows[1]["title"], "Detailed title")
             self.assertEqual(detail_rows[1]["metadata"]["release_date"], "2024-08-22")
             metadata = detail_rows[1]["metadata"]
+            fallback = "https://i.ytimg.com/vi/fixture0001/hqdefault.jpg"
+            self.assertEqual(detail_rows[1]["additional_image_urls"], [fallback])
+            self.assertEqual(metadata["artwork"], [
+                {"role": "thumb", "url": fallback, "width": 480, "height": 360}
+            ])
             self.assertEqual(metadata["plot"], "Detailed plot")
             self.assertEqual(metadata["studios"], ["Fixture Channel"])
             self.assertEqual(metadata["content_ratings"], ["age:0"])
@@ -2673,6 +2674,14 @@ printf '%s\n' '{"title":"Fixture playlist","description":"Fixture list descripti
             self.assertNotIn("--flat-playlist", all_calls[1])
             self.assertIn("--no-playlist", all_calls[1])
             self.assertIn("watch?v=video-1", all_calls[1])
+
+            item_metadata = subprocess.run(
+                [*command, "item"], capture_output=True, check=True, text=True,
+                env={**environment, "ERSATZRS_REMOTE_STREAM_ITEM_IDS": "video-1"},
+            )
+            item = json.loads(item_metadata.stdout)
+            self.assertEqual(item["chapter_input"], "0:20 Intro")
+            self.assertEqual(item["thumbnail_url"], fallback)
 
         manifest = tomllib.loads((addon_root / "addon.toml").read_text(encoding="utf-8"))
         capabilities = {item["id"] for item in manifest["capabilities"]}

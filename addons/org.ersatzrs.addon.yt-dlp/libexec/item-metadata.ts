@@ -52,8 +52,10 @@ function chapterInput(chapters: Chapter[] | undefined): string | undefined {
 const lines = createInterface({ input: stdin, crlfDelay: Infinity });
 let probeBudgetMs = 8_000;
 for await (const line of lines) {
-  if (!line.trim()) continue;
-  const item = JSON.parse(line) as Metadata;
+  // Windows PowerShell can prefix piped JSON with a UTF-8 byte order mark.
+  const record = line.trimStart();
+  if (!record) continue;
+  const item = JSON.parse(record) as Metadata;
   if (!item.id) continue;
   const availability = ["public", "unlisted"].includes(item.availability ?? "")
     ? "available"

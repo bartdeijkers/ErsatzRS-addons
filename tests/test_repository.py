@@ -1363,7 +1363,8 @@ exit 0
 
         no_chapters = subprocess.run(
             ["deno", "run", "--quiet", str(source)],
-            input=json.dumps({"id": "video-2", "chapters": None}) + "\n",
+            input="\ufeff" + json.dumps({"id": "video-2", "chapters": None}) + "\n",
+            encoding="utf-8",
             check=True,
             capture_output=True,
             text=True,

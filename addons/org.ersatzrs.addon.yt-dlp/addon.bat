@@ -61,7 +61,7 @@ call :require_program "%YT_DLP_BIN%"
 if errorlevel 1 goto :missing
 call :require_program "deno.exe"
 if errorlevel 1 goto :missing_js_runtime
-deno.exe run --quiet --allow-env=YT_DLP_BIN,YT_DLP_CACHE_DIR --allow-run "%~dp0libexec\media-list-import.ts" "%OPERATION%"
+deno.exe run --quiet --allow-net=i.ytimg.com:443 --allow-env=YT_DLP_BIN,YT_DLP_CACHE_DIR --allow-run "%~dp0libexec\media-list-import.ts" "%OPERATION%"
 if errorlevel 1 goto :import_failed
 exit /b 0
 
@@ -75,6 +75,8 @@ call :require_program "%YT_DLP_BIN%"
 if errorlevel 1 goto :missing
 call :require_program "powershell.exe"
 if errorlevel 1 goto :missing
+call :require_program "deno.exe"
+if errorlevel 1 goto :missing_js_runtime
 powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0libexec\item-metadata.ps1"
 if errorlevel 1 goto :provider_failed
 exit /b 0

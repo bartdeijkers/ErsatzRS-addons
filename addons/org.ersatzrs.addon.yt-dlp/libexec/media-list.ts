@@ -1,3 +1,4 @@
+import { artwork, reportedThumbnail, selectThumbnail } from "./thumbnails.ts";
 import { sourceRatings, sourceStudio } from "./metadata-fields.ts";
 interface Thumbnail {
   url?: string;
@@ -44,8 +45,6 @@ interface ProviderPlaylist extends ProviderEntry {
 }
 
 const MAX_VALUES = 1024;
-const MAX_URL_BYTES = 2048;
-const encoder = new TextEncoder();
 
 function text(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
@@ -68,22 +67,6 @@ function values(...candidates: unknown[]): string[] {
     }
   }
   return result;
-}
-
-function safeHttpsUrl(value: unknown): string | undefined {
-  const candidate = text(value);
-  if (!candidate || encoder.encode(candidate).length > MAX_URL_BYTES) {
-    return undefined;
-  }
-  try {
-    const url = new URL(candidate);
-    return url.protocol === "https:" && url.hostname && !url.username &&
-        !url.password
-      ? url.toString()
-      : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function releaseDate(entry: ProviderEntry): string | undefined {
@@ -114,33 +97,6 @@ function people(entry: ProviderEntry): Record<string, unknown>[] {
     result.push({ name: uploader, role: "Uploader", order: result.length });
   }
   return result;
-}
-
-function artwork(
-  entry: ProviderEntry,
-  role: "fanart" | "thumb",
-): Record<string, unknown>[] {
-  const candidates = [
-    ...(entry.thumbnails ?? []).slice().reverse(),
-    {
-      url: entry.thumbnail,
-      width: entry.thumbnail_width,
-      height: entry.thumbnail_height,
-    },
-  ];
-  const selected = candidates.find((candidate) => safeHttpsUrl(candidate.url));
-  if (!selected) return [];
-  const result: Record<string, unknown> = {
-    url: safeHttpsUrl(selected.url),
-    role,
-  };
-  if (Number.isInteger(selected.width) && (selected.width ?? 0) > 0) {
-    result.width = selected.width;
-  }
-  if (Number.isInteger(selected.height) && (selected.height ?? 0) > 0) {
-    result.height = selected.height;
-  }
-  return [result];
 }
 
 function availability(value: unknown): "available" | "unavailable" | "unknown" {
@@ -198,6 +154,7 @@ function contentKind(entry: ProviderEntry): string {
 
 function metadata(
   entry: ProviderEntry,
+  itemArtwork: Record<string, unknown>[],
   collection?: string,
 ): Record<string, unknown> {
   const channel = text(entry.channel) ?? text(entry.uploader);
@@ -224,7 +181,7 @@ function metadata(
     original_broadcasters: values(channel),
     broadcasters: values(channel),
     collection: text(entry.album) ?? text(collection),
-    artwork: artwork(entry, "thumb"),
+    artwork: itemArtwork,
     guids: entry.id ? [`yt-dlp://${entry.id}`] : [],
   };
   return document;
@@ -241,6 +198,10 @@ const listTitle = text(playlist.title) ?? "yt-dlp playlist";
 const listPlot = text(playlist.description) ??
   "Remote videos selected by the supplied playlist link.";
 const listChannel = text(playlist.channel) ?? text(playlist.uploader);
+const thumbnailDeadline = AbortSignal.timeout(8_000);
+const listImage = Array.isArray(playlist.entries)
+  ? reportedThumbnail(playlist)
+  : await selectThumbnail(playlist, thumbnailDeadline);
 console.log(JSON.stringify({
   record_type: "list",
   provider_id: sourceUrl,
@@ -257,7 +218,7 @@ console.log(JSON.stringify({
     people: people(playlist),
     original_broadcasters: values(listChannel),
     broadcasters: values(listChannel),
-    artwork: artwork(playlist, "fanart"),
+    artwork: artwork(listImage, "fanart"),
     guids: [`yt-dlp-list://${sourceUrl}`],
   },
 }));
@@ -270,6 +231,12 @@ for (const entry of entries) {
   const stableUrl = text(entry.webpage_url) ?? text(entry.original_url);
   if (!id || !title || !stableUrl) continue;
   const state = availability(entry.availability);
+  const itemArtwork = artwork(
+    entry === playlist
+      ? listImage
+      : await selectThumbnail(entry, thumbnailDeadline),
+    "thumb",
+  );
   const row: Record<string, unknown> = {
     record_type: "item",
     provider_id: id,
@@ -286,10 +253,8 @@ for (const entry of entries) {
       Number.isFinite(entry.duration) && (entry.duration ?? -1) >= 0
         ? Math.round(entry.duration ?? 0)
         : undefined,
-    additional_image_urls: artwork(entry, "thumb").map((candidate) =>
-      candidate.url
-    ),
-    metadata: metadata(entry, listTitle),
+    additional_image_urls: itemArtwork.map((candidate) => candidate.url),
+    metadata: metadata(entry, itemArtwork, listTitle),
   };
   if (state === "unavailable") row.availability_reason = "not_playable";
   const reasonCode = availabilityReasonCode(entry.availability);

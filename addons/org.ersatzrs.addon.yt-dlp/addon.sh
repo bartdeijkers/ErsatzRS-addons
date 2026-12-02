@@ -87,7 +87,7 @@ enumerate_media_list() {
         --ignore-errors \
         --dump-single-json \
         "$playlist_url" \
-        | deno run --quiet --allow-env=ERSATZRS_MEDIA_LIST_URL,PLAYLIST_URL \
+        | deno run --quiet --allow-net=i.ytimg.com:443 --allow-env=ERSATZRS_MEDIA_LIST_URL,PLAYLIST_URL \
             "$script_dir/libexec/media-list.ts"
     then
         return 0
@@ -100,7 +100,7 @@ enumerate_media_list() {
 run_media_list_import() {
     YT_DLP_BIN=$yt_dlp
     export YT_DLP_BIN
-    if deno run --quiet --allow-env=YT_DLP_BIN,YT_DLP_CACHE_DIR --allow-run \
+    if deno run --quiet --allow-net=i.ytimg.com:443 --allow-env=YT_DLP_BIN,YT_DLP_CACHE_DIR --allow-run \
         "$script_dir/libexec/media-list-import.ts" "$operation"
     then
         return 0
@@ -185,7 +185,7 @@ case "$operation" in
                 --dump-json \
                 --batch-file - >"$metadata_file"
         then
-            if deno run --quiet "$(dirname "$0")/libexec/item-metadata.ts" <"$metadata_file"; then
+            if deno run --quiet --allow-net=i.ytimg.com:443 "$(dirname "$0")/libexec/item-metadata.ts" <"$metadata_file"; then
                 rm -f "$metadata_file"
                 trap - EXIT HUP INT TERM
                 exit 0

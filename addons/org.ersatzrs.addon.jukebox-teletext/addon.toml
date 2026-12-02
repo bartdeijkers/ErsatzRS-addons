@@ -1,0 +1,51 @@
+manifest_version = 6
+id = "org.ersatzrs.addon.jukebox-teletext"
+version = "0.1.0"
+license = "Zlib"
+source_url = "https://github.com/bartdeijkers/ErsatzRS-addons/tree/main/addons/org.ersatzrs.addon.jukebox-teletext"
+host_version = ">=1.4.0, <1.5.0"
+
+name = { "en-US" = "Jukebox teletext", nl = "Jukeboxteletekst", "de-DE" = "Jukebox-Videotext", "fr-FR" = "Télétexte du juke-box", "it-IT" = "Televideo del jukebox", pl = "Teletekst szafy grającej", "pt-BR" = "Teletexto da jukebox", "es-419" = "Teletexto de la rocola", "es-ES" = "Teletexto de la gramola" }
+summary = { "en-US" = "Show the current jukebox collection and its request codes on teletext.", nl = "Toon de huidige jukeboxcollectie en de aanvraagcodes op teletekst.", "de-DE" = "Die aktuelle Jukebox-Sammlung und ihre Wunschcodes im Videotext anzeigen.", "fr-FR" = "Affichez la collection du juke-box et les codes de demande sur le télétexte.", "it-IT" = "Mostra la raccolta jukebox e i codici di richiesta sul televideo.", pl = "Wyświetlaj kolekcję szafy grającej i kody życzeń w teletekście.", "pt-BR" = "Mostre a coleção da jukebox e os códigos de pedidos no teletexto.", "es-419" = "Muestra la colección de la rocola y los códigos de solicitud en el teletexto.", "es-ES" = "Muestra la colección de la gramola y los códigos de petición en el teletexto." }
+
+[[capabilities]]
+id = "addon.check.v1"
+
+[[capabilities]]
+id = "teletext.pages.v3"
+
+[[capabilities]]
+id = "jukebox.teletext-catalog.v1"
+
+[entrypoints."linux-x64"]
+path = "addon.sh"
+kind = "posix_shell"
+[entrypoints."linux-arm64"]
+path = "addon.sh"
+kind = "posix_shell"
+[entrypoints."linux-arm"]
+path = "addon.sh"
+kind = "posix_shell"
+[entrypoints."osx-x64"]
+path = "addon.sh"
+kind = "posix_shell"
+[entrypoints."osx-arm64"]
+path = "addon.sh"
+kind = "posix_shell"
+[entrypoints."win-x64"]
+path = "addon.bat"
+kind = "windows_batch"
+
+[permissions]
+network_hosts = []
+media_read = false
+managed_ffmpeg = false
+external_commands = ["node"]
+
+[[settings]]
+key = "PAGE_START"
+label = { "en-US" = "First output page", "nl" = "Eerste uitvoerpagina", "de-DE" = "Erste Ausgabeseite", "fr-FR" = "Première page de sortie", "it-IT" = "Prima pagina in uscita", "pl" = "Pierwsza strona wyjściowa", "pt-BR" = "Primeira página de saída", "es-419" = "Primera página de salida", "es-ES" = "Primera página de salida" }
+kind = "integer"
+required = false
+default = "300"
+options = []

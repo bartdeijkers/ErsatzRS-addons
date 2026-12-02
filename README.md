@@ -9,6 +9,8 @@ remains an immutable host-managed copy until an operator confirms an update.
 
 ## Add-ons
 
+- [Jukebox teletext](addons/org.ersatzrs.addon.jukebox-teletext/README.md) shows the current collection and its request codes on Level 1 teletext, starting at page 300.
+- [Video jukebox](addons/org.ersatzrs.addon.video-jukebox/README.md) gives music videos stable three-digit request codes shared by every channel using the same jukebox collection.
 - [X-Ray and IMDb trivia](addons/org.ersatzrs.addon.xray-trivia/README.md) displays cast, roles and spoiler-controlled trivia for the item currently on air. It reads editable sidecars for films, episodes and music videos.
 - [TV-guide teletext](addons/org.ersatzrs.addon.tvguide-teletext/README.md) (0.1.4) creates
   profile-scoped teletext guides with page-range/index selection, themes and

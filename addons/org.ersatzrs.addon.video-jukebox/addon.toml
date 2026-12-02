@@ -1,6 +1,6 @@
 manifest_version = 6
 id = "org.ersatzrs.addon.video-jukebox"
-version = "0.1.0"
+version = "0.2.0"
 license = "Zlib"
 source_url = "https://github.com/bartdeijkers/ErsatzRS-addons/tree/main/addons/org.ersatzrs.addon.video-jukebox"
 host_version = ">=1.4.0, <1.5.0"
@@ -54,3 +54,17 @@ kind = "string"
 required = false
 default = "Enter a three-digit code to request a video."
 options = []
+
+[[settings]]
+key = "VIDEO_COOLDOWN_MINUTES"
+label = { "en-US" = "Same video (minutes)", nl = "Dezelfde clip (minuten)", "de-DE" = "Dasselbe Video (Minuten)", "fr-FR" = "Même clip (minutes)", "it-IT" = "Stesso video (minuti)", pl = "Ten sam teledysk (minuty)", "pt-BR" = "Mesmo clipe (minutos)", "es-419" = "Mismo video (minutos)", "es-ES" = "Mismo vídeo (minutos)" }
+kind = "integer"
+required = true
+default = "60"
+
+[[settings]]
+key = "ARTIST_COOLDOWN_MINUTES"
+label = { "en-US" = "Same artist (minutes)", nl = "Dezelfde artiest (minuten)", "de-DE" = "Derselbe Interpret (Minuten)", "fr-FR" = "Même artiste (minutes)", "it-IT" = "Stesso artista (minuti)", pl = "Ten sam wykonawca (minuty)", "pt-BR" = "Mesmo artista (minutos)", "es-419" = "Mismo artista (minutos)", "es-ES" = "Mismo artista (minutos)" }
+kind = "integer"
+required = true
+default = "15"

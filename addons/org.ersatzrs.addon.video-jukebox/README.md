@@ -32,6 +32,16 @@ plain text on the viewer page. Both support one line, up to 80 and 160 character
 respectively. Request moderation and playback status follow the channel's host
 settings.
 
+## Set repeat intervals
+
+In the add-on settings, **Same video (minutes)** defaults to 60 and **Same
+artist (minutes)** defaults to 15. ErsatzRS applies these intervals between
+starts on the same channel when scheduling a request. In **Jukebox
+collections**, override either default for a collection or set a different
+video interval for one clip. Leave a collection or item override empty to
+inherit. Set it to zero to disable that interval. Both applicable intervals
+must elapse before a request can take a slot.
+
 ## Package contract
 
 The host invokes `viewer` with a collection ID, eligible catalogue, previous

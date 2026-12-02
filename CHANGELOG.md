@@ -8,9 +8,10 @@ All notable changes are recorded here using Keep a Changelog.
 
 - Jukebox teletext 0.1.0 displays the current collection’s three-digit clip codes
   on numbered teletext pages alongside the programme guide.
-- Video jukebox 0.1.0 assigns stable three-digit request codes per collection and
+- Video jukebox 0.2.0 assigns stable three-digit request codes per collection and
   supplies configurable viewer instructions for channels using that edition.
-  New videos skip the named code ranges reserved by the operator.
+  New videos skip reserved code ranges. Operators can set default repeat intervals
+  for the same video and the same artist on hosts supporting jukebox cooldowns.
 
 ## [0.13.0] - 2026-12-01
 

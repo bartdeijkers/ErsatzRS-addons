@@ -109,3 +109,37 @@ them: `{"series":"Example","seasons":{"1":["Pilot",null,"Home"]}}`.
 The series title and episode title must match. Missing and ambiguous
 matches show the title alone. All artwork, editorial text and the episode
 directory belong to the channel profile.
+
+### Cast and trivia pages
+
+Add `"companion":{"xray":230,"trivia":231}` to `EDITION_LAYOUT` to
+include two pages for the programme on air. Choose free page numbers inside
+the profile’s range. The red and green keys step through subpages, yellow
+switches between the companion pages, and cyan returns to the guide. Index
+and synopsis fields can show the page numbers with `{xray}` and `{trivia}`.
+
+The optional `items` field in `EPISODE_DATA` maps ErsatzRS media item IDs
+to credits and trivia. For example:
+
+```json
+{
+  "series": "",
+  "seasons": {},
+  "items": {
+    "5": {
+      "imdbId": "tt0000001",
+      "castSource": "Media library",
+      "cast": [{"name": "Example actor", "role": "Example role"}],
+      "trivia": [{"text": "Example hidden fact.", "isSpoiler": true}]
+    }
+  }
+}
+```
+
+The producer uses the media item in the active segment at capture time,
+including for delayed channels. A valid IMDb title ID is required for trivia.
+Trivia stays concealed until the viewer presses Reveal. Set
+`"isSpoiler": false` for trivia that can be shown immediately. Credits can
+also be marked as spoilers.
+An empty catalogue or a missing item yields explanatory pages. Enter only
+metadata you are permitted to use in your installation.

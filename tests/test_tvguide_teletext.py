@@ -143,6 +143,55 @@ class TvGuideTeletextTests(unittest.TestCase):
         guide["page_layout"] = json.dumps(atlas)
         self.assertNotEqual(self.invoke(guide, settings).returncode, 0)
 
+    def test_edition_companions_follow_the_active_segment_and_conceal_spoilers(self):
+        guide = request()
+        first = guide["channels"][0]["programmes"][0]
+        first["segments"] = [
+            {**first["segments"][0], "finish": "2026-10-25T00:35:00Z"},
+            {**first["segments"][0], "start": "2026-10-25T00:35:00Z",
+             "media_item_id": 9007199254740993},
+        ]
+        layout = {"version": 1, "count": 1, "limit": 4, "detail": 210,
+                  "index": {"art": [], "fields": [[3, 2, 30, 1, "green", "{xray} {trivia}"]]},
+                  "synopsis": {"art": [], "fields": [[4, 2, 30, 1, "white", "{title}"]]},
+                  "companion": {"xray": 230, "trivia": 231}}
+        catalogue = {
+            "series": "", "seasons": {},
+            "items": {"1": {"cast": [{"name": "Earlier segment"}]},
+                      "9007199254740993": {
+                          "imdbId": "tt0000001", "castSource": "Test credits",
+                          "cast": [{"name": "Example actor", "role": "Role – Pilot"}],
+                          "trivia": [{"text": "Hidden fact"},
+                                     {"text": "Visible fact", "isSpoiler": False}],
+                      }},
+        }
+        settings = {"EDITION_LAYOUT": json.dumps(layout), "EPISODE_DATA": json.dumps(catalogue)}
+        result = self.produce(guide, settings)
+        pages = {p["address"]["page"]: p for p in result["service"]["pages"]}
+        def runs(page):
+            return {r["content"]["text"]: r["style"]["conceal"] for row in pages[page]["rows"]
+                    for r in row["runs"] if r["content"]["kind"] == "text"}
+        self.assertIn("Example actor", runs(230))
+        self.assertNotIn("Earlier segment", runs(230))
+        self.assertIn("Role - Pilot", runs(230))
+        self.assertIn("IMDb / tt0000001", runs(231))
+        self.assertTrue(runs(231)["Hidden fact"])
+        self.assertFalse(runs(231)["Visible fact"])
+        self.assertIn({"role": "yellow", "target": {"page": 231, "subcode": 0}},
+                      pages[230]["navigation"])
+
+        guide["captured_at"] = "2026-10-25T00:34:59Z"
+        earlier = self.produce(guide, settings)
+        credit_text = [r["content"]["text"] for p in earlier["service"]["pages"]
+                       if p["address"]["page"] == 230
+                       for row in p["rows"] for r in row["runs"]
+                       if r["content"]["kind"] == "text"]
+        self.assertIn("Earlier segment", credit_text)
+        self.assertNotIn("Example actor", credit_text)
+
+        layout["companion"]["xray"] = 211
+        self.reject("invalid-guide-request", guide, {**settings, "EDITION_LAYOUT": json.dumps(layout)})
+
     def test_two_profiles_keep_range_theme_zone_and_input_isolated(self):
         guide = request()
         original = copy.deepcopy(guide)

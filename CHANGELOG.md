@@ -4,6 +4,16 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.13.4] - 2026-12-03
+
+### Added
+
+- TV-guide teletext 0.1.7 adds optional cast and spoiler-aware IMDb trivia
+  pages to channel editions. Each channel profile supplies its own metadata
+  and chooses the page numbers.
+
+## [0.13.3] - 2026-12-03
+
 ### Added
 
 - Jukebox teletext 0.1.0 displays the current collection’s three-digit clip codes

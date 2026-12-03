@@ -1,8 +1,14 @@
+import { displayText, wrap } from "./display-text.mts";
+import {
+  companionCards,
+  type CompanionLayout,
+  type ItemCatalogue,
+} from "./companion.mts";
 // A profile owns its artwork, field placement, catalogue and on-screen copy.
 import type { Programme, Request } from "./pages.mts";
 
 const colours = ["red", "green", "yellow", "blue", "magenta", "cyan", "white"];
-type Art = [number, number, string, string | number[]];
+export type Art = [number, number, string, string | number[], boolean?];
 type Slot = [number, number, number, number, string, string];
 type Card = { art: Art[]; fields: Slot[] };
 type Layout = {
@@ -12,10 +18,12 @@ type Layout = {
   limit: number;
   index: Card;
   synopsis: Card;
+  companion?: CompanionLayout;
 };
 type Catalogue = {
   series: string;
   seasons: Record<string, (string | null)[]>;
+  items?: ItemCatalogue;
 };
 type Profile = {
   edition: string;
@@ -49,23 +57,6 @@ function style(foreground: string) {
     conceal: false,
   };
 }
-function wrap(value: string, width: number): string[] {
-  const result: string[] = [];
-  let line = "";
-  for (const word of value.split(/\s+/u).filter(Boolean)) {
-    if (line && Array.from(line + " " + word).length > width) {
-      result.push(line);
-      line = "";
-    }
-    const letters = Array.from(word);
-    while (letters.length > width) {
-      result.push(letters.splice(0, width).join(""));
-    }
-    if (letters.length) line += (line ? " " : "") + letters.join("");
-  }
-  if (line) result.push(line);
-  return result;
-}
 function makeCard(card: Card, fields: Fields) {
   requireValue(Array.isArray(card.art) && Array.isArray(card.fields));
   const fieldRows = card.fields.map(([y, x, w, h, colour, pattern]) => {
@@ -75,7 +66,7 @@ function makeCard(card: Card, fields: Fields) {
     );
     const value = pattern.replace(/\{([a-z0-9_.]+)\}/g, (_, key: string) => {
       requireValue(Object.hasOwn(fields, key));
-      return fields[key];
+      return displayText(fields[key]);
     }).trim();
     return { x, y, h, colour, lines: wrap(value, w) };
   });
@@ -83,7 +74,7 @@ function makeCard(card: Card, fields: Fields) {
     1,
     ...fieldRows.map((f) => Math.ceil(f.lines.length / f.h)),
   );
-  requireValue(parts <= 10);
+  requireValue(parts <= 64);
   return Array.from({ length: parts }, (_, part) => {
     const art = card.art.slice();
     for (const f of fieldRows) {
@@ -92,7 +83,7 @@ function makeCard(card: Card, fields: Fields) {
         art.push([f.y + i, f.x, f.colour, line])
       );
     }
-    const runs = art.map(([y, x, colour, value]) => {
+    const runs = art.map(([y, x, colour, value, concealed]) => {
       requireValue(integer(y, 1, 24) && integer(x, 0, 39));
       const mosaic = Array.isArray(value);
       requireValue(
@@ -103,7 +94,15 @@ function makeCard(card: Card, fields: Fields) {
       const content = mosaic
         ? { kind: "mosaics", cells: value, separated: false }
         : { kind: "text", text: value };
-      return { y, width, run: { column: x, style: style(colour), content } };
+      return {
+        y,
+        width,
+        run: {
+          column: x,
+          style: { ...style(colour), conceal: concealed === true },
+          content,
+        },
+      };
     }).sort((a, b) => a.y - b.y || a.run.column - b.run.column);
     for (let i = 1; i < runs.length; i++) {
       const a = runs[i - 1], b = runs[i];
@@ -135,6 +134,20 @@ export function episodeEdition(
       typeof catalogue.seasons === "object",
   );
   const { index, first, last } = config, { count, detail, limit } = layout;
+  const companion = layout.companion;
+  requireValue(
+    companion === undefined ||
+      (companion !== null && typeof companion === "object" &&
+        !Array.isArray(companion)),
+  );
+  const companionNumbers = companion ? [companion.xray, companion.trivia] : [];
+  requireValue(new Set(companionNumbers).size === companionNumbers.length);
+  for (const number of companionNumbers) {
+    requireValue(
+      integer(number, first, last) && number !== index &&
+        (number < detail || number >= detail + limit),
+    );
+  }
   requireValue(
     integer(limit, count, 99) && integer(detail, first, last - limit + 1) &&
       !(index >= detail && index < detail + limit),
@@ -148,6 +161,7 @@ export function episodeEdition(
       ]
     ) {
       requireValue(page < detail || page >= detail + limit);
+      requireValue(!companionNumbers.includes(page));
     }
   }
   const channel = request.channels[0];
@@ -198,7 +212,11 @@ export function episodeEdition(
   }
   const listings = [];
   for (let start = 0; start < Math.max(1, programmes.length); start += count) {
-    const fields: Fields = { index: String(index) };
+    const fields: Fields = {
+      index: String(index),
+      xray: String(companion?.xray ?? ""),
+      trivia: String(companion?.trivia ?? ""),
+    };
     for (let i = 0; i < count; i++) {
       const p = programmes[start + i];
       const data = values(p);
@@ -222,6 +240,8 @@ export function episodeEdition(
       ...values(p),
       index: String(index),
       page: String(detail + i),
+      xray: String(companion?.xray ?? ""),
+      trivia: String(companion?.trivia ?? ""),
     };
     const parts = makeCard(layout.synopsis, fields);
     parts.forEach((rows, n) =>
@@ -231,24 +251,66 @@ export function episodeEdition(
       })
     );
   });
+  if (companion) {
+    const items = catalogue.items ?? {};
+    requireValue(typeof items === "object" && !Array.isArray(items));
+    for (
+      const sheet of companionCards(
+        channel,
+        captured,
+        companion,
+        items,
+        language,
+        index,
+        clock,
+      )
+    ) {
+      const rows = makeCard({ art: sheet.art, fields: [] }, {})[0];
+      rendered.push({
+        address: { page: sheet.page, subcode: numberPart(sheet.part) },
+        rows,
+      });
+    }
+  }
   const addr = (page: number): Address => ({ page, subcode: 0 });
-  const pages = rendered.map(({ address, rows }, i) => ({
-    address,
-    rows,
-    kind: "full_page",
-    language,
-    national_option: 0,
-    navigation: [
-      { role: "index", target: addr(index) },
-      {
-        role: "red",
-        target: rendered[(i + rendered.length - 1) % rendered.length].address,
-      },
-      { role: "green", target: rendered[(i + 1) % rendered.length].address },
-      { role: "yellow", target: addr(programmes.length ? detail : index) },
-      { role: "cyan", target: addr(index) },
-    ],
-  }));
+  const companionCycles = new Map(
+    companionNumbers.map((page) => [
+      page,
+      rendered.filter((sheet) => sheet.address.page === page),
+    ]),
+  );
+  const pages = rendered.map(({ address, rows }, i) => {
+    const companionCycle = companionCycles.get(address.page);
+    const cycle = companionCycle ?? rendered;
+    const position = companionCycle
+      ? companionCycle.findIndex((sheet) =>
+        sheet.address.subcode === address.subcode
+      )
+      : i;
+    const yellow = companion && companionCycle
+      ? (address.page === companion.xray ? companion.trivia : companion.xray)
+      : (programmes.length ? detail : index);
+    return {
+      address,
+      rows,
+      kind: "full_page",
+      language,
+      national_option: 0,
+      navigation: [
+        { role: "index", target: addr(index) },
+        {
+          role: "red",
+          target: cycle[(position + cycle.length - 1) % cycle.length].address,
+        },
+        { role: "green", target: cycle[(position + 1) % cycle.length].address },
+        {
+          role: "yellow",
+          target: addr(yellow),
+        },
+        { role: "cyan", target: addr(index) },
+      ],
+    };
+  });
   return {
     schema_version: 3,
     service: {

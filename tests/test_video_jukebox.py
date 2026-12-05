@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 import zipfile
 
@@ -32,6 +33,22 @@ def entry(code, item):
 
 
 class VideoJukeboxTests(unittest.TestCase):
+    def test_installs_editable_graphics_and_shared_public_url_setting(self):
+        manifest = tomllib.loads((ADDON / "addon.toml").read_text())
+        self.assertEqual(manifest["manifest_version"], 7)
+        graphics = manifest["jukebox_graphics"]
+        self.assertEqual(set(graphics), {"ticker", "cards", "pages", "request", "qr"})
+        line = next(line for line in graphics["request"]["template"].splitlines() if line.startswith("; JukeboxRequest: "))
+        alert = json.loads(line.removeprefix("; JukeboxRequest: "))
+        self.assertEqual([(stage["duration_ms"], stage["text"]) for stage in alert["stages"]],
+                         [(1000, ""), (5000, "{{ Code }}"), (1000, "bedankt!"), (1000, "")])
+        self.assertEqual(sum(stage["duration_ms"] for stage in alert["stages"]), alert["duration_ms"])
+        self.assertIn("{{ JukeboxQrDark }}", graphics["qr"]["template"])
+        self.assertNotIn("http", graphics["qr"]["template"])
+        self.assertTrue(any(s["key"] == "PUBLIC_BASE_URL" for s in manifest["settings"]))
+        for key in ["cards", "pages", "ticker"]:
+            self.assertIn("{{ JukeboxCrawl }}", graphics[key]["template"])
+
     def test_refresh_preserves_survivors_and_reuses_lowest_free_code(self):
         old = [entry("001", 7), entry("002", 9223372036854775807), entry("010", 20)]
         result = invoke("viewer", {"collection_id": 1, "catalog": catalog(30, 20, 9223372036854775807),

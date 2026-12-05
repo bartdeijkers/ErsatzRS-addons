@@ -50,3 +50,19 @@ retained videos first, then assigns the lowest available unreserved codes to new
 in catalogue order. The JSON result lists entries in code order and includes
 the viewer title and prompt. The host stores it and uses it for the viewer and
 ticker. The add-on needs Node.js and uses no network, media files or database.
+
+
+## On-air graphics
+
+Installation adds a ticker, rotating cards, paginated catalogue, approved-request
+alert and QR element to the host's Graphics elements library. The default alert
+shows the approved code for eight seconds. Edit the element to change its
+duration, text, position or appearance. Select the catalogue and alert on the
+channel's Jukebox page.
+
+Enable **Show request QR code** on each desired channel. The host fills in
+**Public request site (base URL)** with its public listener address and adds the
+current channel's viewer path. Override the base URL for a public domain or
+reverse proxy. Clear the override to restore the host address.
+
+The request alert leaves the picture clear for one second, displays the code for five seconds, shows “bedankt!” for one second, then waits one second before the catalogue returns. Edit the text and durations in the request graphic.

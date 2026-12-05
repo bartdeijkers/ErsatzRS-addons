@@ -6,8 +6,7 @@ workflow verifies the checked-in SHA-256 before using it, so add-on manifests
 and captured provider output are checked against a reviewed host contract
 without giving this repository access to the host source.
 
-The current pin is built from host commit `e445ace3`, including manifest v6
-and its permission-reviewed `tool.update.v1` contract. On Linux x64, rebuild
+The current pin supports manifest v7, including editable jukebox graphics starters. On Linux x64, rebuild
 from the intended host checkout using its configured target directory:
 
 ```sh

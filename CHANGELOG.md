@@ -4,6 +4,15 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-05
+
+### Added
+
+- Video jukebox 0.3.1 supplies editable catalogue, request alert and QR graphics.
+  Set the public request site's base URL once and reuse the artwork on each channel.
+  The default request alert hides the crawl, shows the requested code for five seconds,
+  thanks the viewer, then brings the crawl back. Requires a host supporting manifest version 7.
+
 ## [0.13.4] - 2026-12-03
 
 ### Added

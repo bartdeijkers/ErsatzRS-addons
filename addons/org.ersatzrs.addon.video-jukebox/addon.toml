@@ -1,9 +1,9 @@
-manifest_version = 6
+manifest_version = 7
 id = "org.ersatzrs.addon.video-jukebox"
-version = "0.2.0"
+version = "0.3.1"
 license = "Zlib"
 source_url = "https://github.com/bartdeijkers/ErsatzRS-addons/tree/main/addons/org.ersatzrs.addon.video-jukebox"
-host_version = ">=1.4.0, <1.5.0"
+host_version = ">=1.4.0, <2.0.0"
 
 name = { "en-US" = "Video jukebox", nl = "Videojukebox" }
 summary = { "en-US" = "Give viewers three-digit codes to request music videos on a channel.", nl = "Geef kijkers driecijferige codes om videoclips aan te vragen op een kanaal." }
@@ -68,3 +68,110 @@ label = { "en-US" = "Same artist (minutes)", nl = "Dezelfde artiest (minuten)", 
 kind = "integer"
 required = true
 default = "15"
+
+[[settings]]
+key = "PUBLIC_BASE_URL"
+label = { "en-US" = "Public request site (base URL)", nl = "Publieke aanvraagsite (basis-URL)", "de-DE" = "Öffentliche Wunschseite (Basis-URL)", "fr-FR" = "Site public des demandes (URL de base)", "it-IT" = "Sito pubblico richieste (URL di base)", pl = "Publiczna strona życzeń (bazowy URL)", "pt-BR" = "Site público de pedidos (URL base)", "es-419" = "Sitio público de solicitudes (URL base)", "es-ES" = "Sitio público de peticiones (URL base)" }
+kind = "string"
+required = false
+
+[jukebox_graphics.ticker]
+name = "Jukebox ticker"
+template = '''[Script Info]
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 64
+; JukeboxSpeed: 60
+; JukeboxGap: 0
+; JukeboxLabel: {{ Code }}  {{ Name }} •
+; JukeboxMove: Dialogue: 0,{{ Start }},{{ End }},Crawl,,0,0,0,,{\an4\move({{ Left }},32,{{ Right }},32)}{{ Text }}
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Crawl,Roboto,35,&H0000CCFF,&H0000CCFF,&H8000CCFF,&H90000000,0,0,0,0,100,100,0.5,0,1,1.5,0,4,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+{{ JukeboxCrawl }}
+'''
+
+[jukebox_graphics.cards]
+name = "Jukebox cards"
+template = '''[Script Info]
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+; JukeboxPages: {"rows": 1, "seconds": 6, "top": 546, "row_height": 0}
+; JukeboxPage: Dialogue: 0,{{ Start }},{{ End }},Crawl,,0,0,0,,{\an7\pos(64,488)\bord2}Request a music video
+; JukeboxRow: Dialogue: 1,{{ Start }},{{ End }},Crawl,,0,0,0,,{\an7\pos(64,{{ Y }})\bord2}{{ Code }}   {{ Artist }} – {{ Title }}
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Crawl,Roboto,42,&H0000CCFF,&H0000CCFF,&H8000CCFF,&H90000000,0,0,0,0,100,100,0.5,0,1,1.5,0,4,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+{{ JukeboxCrawl }}
+'''
+
+[jukebox_graphics.pages]
+name = "Jukebox catalogue pages"
+template = '''[Script Info]
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+; JukeboxPages: {"rows": 12, "seconds": 9, "top": 110, "row_height": 46}
+; JukeboxPage: Dialogue: 0,{{ Start }},{{ End }},Crawl,,0,0,0,,{\an7\pos(64,52)\bord2}Catalogue   {{ Page }} / {{ Pages }}
+; JukeboxRow: Dialogue: 1,{{ Start }},{{ End }},Crawl,,0,0,0,,{\an7\pos(64,{{ Y }})\bord2}{{ Code }}   {{ Artist }} – {{ Title }}
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Crawl,Roboto,29,&H0000CCFF,&H0000CCFF,&H8000CCFF,&H90000000,0,0,0,0,100,100,0.5,0,1,1.5,0,4,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+{{ JukeboxCrawl }}
+'''
+
+[jukebox_graphics.request]
+name = "Jukebox request alert"
+template = '''[Script Info]
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 64
+; JukeboxRequest: {"text":"{{ Code }}","duration_ms":8000,"color":"0xffcc00","size_percent":5,"font":"Roboto","x_percent":50,"y_percent":99,"replace":true,"stages":[{"duration_ms":1000,"text":""},{"duration_ms":5000,"text":"{{ Code }}"},{"duration_ms":1000,"text":"bedankt!"},{"duration_ms":1000,"text":""}]}
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Crawl,Roboto,35,&H0000CCFF,&H0000CCFF,&H8000CCFF,&H90000000,0,0,0,0,100,100,0.5,0,1,1.5,0,4,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+'''
+
+[jukebox_graphics.qr]
+name = "Jukebox request QR"
+template = '''[Script Info]
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Crawl,Roboto,35,&H0000CCFF,&H0000CCFF,&H8000CCFF,&H90000000,0,0,0,0,100,100,0.5,0,1,1.5,0,4,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,9:59:59.99,Crawl,,0,0,0,,{\an7\pos(920,40)\bord0\shad0\fscx500\fscy500\1c&HFFFFFF&\p1}{{ JukeboxQrLight }}
+Dialogue: 1,0:00:00.00,9:59:59.99,Crawl,,0,0,0,,{\an7\pos(920,40)\bord0\shad0\fscx500\fscy500\1c&H000000&\p1}{{ JukeboxQrDark }}
+'''

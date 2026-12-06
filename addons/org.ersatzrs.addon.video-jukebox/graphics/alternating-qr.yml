@@ -1,0 +1,19 @@
+name: Jukebox alternating request QR
+z_index: 80
+opacity_expression: time_of_day_seconds % 30 >= 15
+template: |
+  [Script Info]
+  ScriptType: v4.00+
+  PlayResX: 1280
+  PlayResY: 720
+  WrapStyle: 2
+  ScaledBorderAndShadow: yes
+
+  [V4+ Styles]
+  Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+  Style: Crawl,Roboto,35,&H0000CCFF,&H0000CCFF,&H8000CCFF,&H90000000,0,0,0,0,100,100,0.5,0,1,1.5,0,4,0,0,0,1
+
+  [Events]
+  Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+  Dialogue: 0,0:00:00.00,9:59:59.99,Crawl,,0,0,0,,{\an9\pos(1242,36)\bord0\shad0\fscx300\fscy300\1c&HFFFFFF&\p1}{{ JukeboxQrLight }}
+  Dialogue: 1,0:00:00.00,9:59:59.99,Crawl,,0,0,0,,{\an9\pos(1218,36)\bord0\shad0\fscx300\fscy300\1c&H000000&\p1}{{ JukeboxQrDark }}

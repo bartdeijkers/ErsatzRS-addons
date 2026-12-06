@@ -4,6 +4,15 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-06
+
+### Changed
+
+- Video jukebox 0.3.2 raises the ticker and request alert, and places a smaller
+  scannable QR at the top right. It includes a top-left song title preset that
+  cleans video-label suffixes, and paired 15-second station-logo and request-QR
+  presets for hosts supporting subtitle graphic opacity.
+
 ## [0.14.0] - 2026-12-05
 
 ### Added
@@ -238,7 +247,8 @@ All notable changes are recorded here using Keep a Changelog.
   distinguish updated, already current, manual update required, and failed
   outcomes without exposing native diagnostic text.
 
-[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.13.2...HEAD
+[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.1...HEAD
+[0.14.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.0...v0.14.1
 [0.13.2]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.12.1...v0.13.0

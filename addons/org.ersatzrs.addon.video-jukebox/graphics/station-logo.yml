@@ -1,0 +1,9 @@
+name: Jukebox alternating station logo
+image: '{{ JukeboxLogoPath }}'
+location: TopRight
+horizontal_margin_percent: 3
+vertical_margin_percent: 5
+scale: true
+scale_width_percent: 7
+z_index: 81
+opacity_expression: time_of_day_seconds % 30 < 15

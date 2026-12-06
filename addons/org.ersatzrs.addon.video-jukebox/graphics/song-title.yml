@@ -1,0 +1,37 @@
+name: Jukebox song title
+location: TopLeft
+horizontal_margin_percent: 3
+vertical_margin_percent: 5
+z_index: 79
+renderer: drawtext
+opacity_expression: max(0,min(1,min((t-9)/1.2,(16-t)/1.2)))
+base_style: Credits
+styles:
+  - name: Credits
+    font_size: 30
+    line_height: 35
+    text_color: white
+    halo_width: 2
+    halo_color: black
+text: |-
+  {%- set artist = MediaItem_Artist|default("", true)|trim -%}
+  {%- set album = MediaItem_Album|default("", true)|trim -%}
+  {%- set ns = namespace(title=MediaItem_Title|default("", true)|trim) -%}
+  {%- for label in ["official music video", "official video", "official (music) video", "official 4k video", "official 4k music video", "official hd video", "official hd music video"] -%}
+    {%- for suffix in ["(" ~ label ~ ")", "[" ~ label ~ "]", " " ~ label] -%}
+      {%- if (ns.title|lower) is endingwith(suffix) -%}
+        {%- set cleaned = ns.title[:-(suffix|length)]|trim -%}
+        {%- if cleaned[-1:] in ["-", "–", "—", "|"] -%}
+          {%- set cleaned = cleaned[:-1]|trim -%}
+        {%- endif -%}
+        {%- if cleaned -%}{%- set ns.title = cleaned -%}{%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endfor -%}
+  {%- for separator in [" - ", " – ", " — "] -%}
+    {%- set prefix = artist ~ separator -%}
+    {%- if artist and (ns.title|lower) is startingwith(prefix|lower) -%}
+      {%- set ns.title = ns.title[prefix|length:] -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {{ [artist, ns.title, album]|select|join("\n") }}

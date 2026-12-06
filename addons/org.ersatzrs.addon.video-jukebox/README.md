@@ -51,18 +51,40 @@ in catalogue order. The JSON result lists entries in code order and includes
 the viewer title and prompt. The host stores it and uses it for the viewer and
 ticker. The add-on needs Node.js and uses no network, media files or database.
 
-
 ## On-air graphics
 
-Installation adds a ticker, rotating cards, paginated catalogue, approved-request
-alert and QR element to the host's Graphics elements library. The default alert
-shows the approved code for eight seconds. Edit the element to change its
-duration, text, position or appearance. Select the catalogue and alert on the
-channel's Jukebox page.
+Installation adds the ticker, rotating cards, catalogue pages, request alert and
+standalone request QR to **Graphics elements**. Choose a catalogue and alert
+on the channel's Jukebox page. The ticker and alert leave space at the bottom.
+On approval, the ticker disappears for one second, the code appears for five,
+“bedankt!” appears for one, and the ticker returns after one more second.
 
-Enable **Show request QR code** on each desired channel. The host fills in
-**Public request site (base URL)** with its public listener address and adds the
-current channel's viewer path. Override the base URL for a public domain or
-reverse proxy. Clear the override to restore the host address.
+The QR uses **Public request site (base URL)** and the current channel's viewer
+path. Leave the base at its host default or enter the public reverse-proxy URL.
+The code grows to the left for longer URLs, keeping its white scanning border.
 
-The request alert leaves the picture clear for one second, displays the code for five seconds, shows “bedankt!” for one second, then waits one second before the catalogue returns. Edit the text and durations in the request graphic.
+### Song title and alternating corner graphics
+
+The package's `graphics/` directory includes editable native graphics presets.
+In **Graphics elements**, choose the matching kind, paste the YAML into the
+import field and select **Import**. Use a channel decoration to attach the elements.
+
+- **Song title** (`song-title.yml`, Text) shows the artist, title and available
+  album at the top left from seconds 9 to 16. It removes trailing “Official
+  Video” and “Official Music Video” labels, including HD and 4K forms, while
+  preserving qualifiers such as “(Live)”. Disable generated music-video
+  credits on the channel to display the title once.
+- **Station logo** (`station-logo.yml`, Image) uses 7% of the frame width.
+  Replace `{{ JukeboxLogoPath }}` with the path to your transparent station
+  artwork before import, or supply that variable in preview and on the attachment.
+- **Alternating request QR** (`alternating-qr.yml`, Subtitle) shares a
+  30-second broadcast clock with the station logo. The first 15 seconds belong
+  to the logo and the next 15 to the QR. Attach both presets to the same
+  decoration. Turn off the separate **Show request QR code** switch and remove
+  any permanent logo or QR attachment on that channel. Alternation requires a
+  host that applies opacity expressions to Subtitle elements. Stock
+  v1.5.0-beta.4 ignores that field and keeps the QR visible.
+
+Existing installations retain their saved elements on upgrade. To adopt a new
+ticker or alert design on those hosts, copy its `template` from `addon.toml`
+into the corresponding element. Channel-specific artwork stays with the channel.

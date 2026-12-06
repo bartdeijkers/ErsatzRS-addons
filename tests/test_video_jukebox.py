@@ -4,7 +4,6 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import textwrap
 import tomllib
 import unittest
 import zipfile
@@ -51,16 +50,17 @@ class VideoJukeboxTests(unittest.TestCase):
             self.assertIn("{{ JukeboxCrawl }}", graphics[key]["template"])
 
     def test_alternating_corner_presets_use_complementary_clock_windows(self):
-        manifest = tomllib.loads((ADDON / "addon.toml").read_text(encoding="utf-8"))
-        template = manifest["jukebox_graphics"]["qr"]["template"]
         folder = ADDON / "graphics"
         qr = (folder / "alternating-qr.yml").read_text(encoding="utf-8")
         logo = (folder / "station-logo.yml").read_text(encoding="utf-8")
         self.assertIn("opacity_expression: time_of_day_seconds % 30 >= 15\n", qr)
         self.assertIn("opacity_expression: time_of_day_seconds % 30 < 15\n", logo)
-        self.assertEqual(textwrap.dedent(qr.split("template: |\n", 1)[1]), template)
-        self.assertIn(r"\an9\pos(1242,36)", template)
-        self.assertIn(r"\an9\pos(1218,36)", template)
+        for name in ("request-qr.yml", "alternating-qr.yml"):
+            preset = (folder / name).read_text(encoding="utf-8")
+            self.assertIn("image: 'qr:{{ JukeboxRequestUrl }}'", preset)
+            self.assertIn("location: TopRight", preset)
+            self.assertNotIn("Dialogue:", preset)
+        self.assertNotIn("opacity_expression", (folder / "request-qr.yml").read_text())
         self.assertIn("{{ JukeboxLogoPath }}", logo)
 
     def test_refresh_preserves_survivors_and_reuses_lowest_free_code(self):
@@ -122,7 +122,7 @@ class VideoJukeboxTests(unittest.TestCase):
             with zipfile.ZipFile(archive) as bundled:
                 for name in ("addon.sh", "addon.bat", "addon.toml", "libexec/viewer.mjs",
                              "graphics/song-title.yml", "graphics/station-logo.yml",
-                             "graphics/alternating-qr.yml"):
+                             "graphics/alternating-qr.yml", "graphics/request-qr.yml"):
                     info = bundled.getinfo(f"addons/{PACKAGE}/{name}")
                     bundled.extract(info, tmp)
                     if name == "addon.sh":

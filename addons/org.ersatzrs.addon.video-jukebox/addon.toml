@@ -1,6 +1,6 @@
 manifest_version = 7
 id = "org.ersatzrs.addon.video-jukebox"
-version = "0.3.2"
+version = "0.3.3"
 license = "Zlib"
 source_url = "https://github.com/bartdeijkers/ErsatzRS-addons/tree/main/addons/org.ersatzrs.addon.video-jukebox"
 host_version = ">=1.4.0, <2.0.0"

@@ -1,0 +1,8 @@
+name: Jukebox request QR
+image: 'qr:{{ JukeboxRequestUrl }}'
+location: TopRight
+horizontal_margin_percent: 3
+vertical_margin_percent: 5
+scale: true
+scale_width_percent: 8.67
+z_index: 80

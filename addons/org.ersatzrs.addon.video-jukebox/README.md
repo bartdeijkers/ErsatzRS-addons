@@ -61,7 +61,7 @@ On approval, the ticker disappears for one second, the code appears for five,
 
 The QR uses **Public request site (base URL)** and the current channel's viewer
 path. Leave the base at its host default or enter the public reverse-proxy URL.
-The code grows to the left for longer URLs, keeping its white scanning border.
+Each image includes its white scanning border. Increase its width for longer URLs.
 
 ### Song title and alternating corner graphics
 
@@ -77,13 +77,15 @@ import field and select **Import**. Use a channel decoration to attach the eleme
 - **Station logo** (`station-logo.yml`, Image) uses 7% of the frame width.
   Replace `{{ JukeboxLogoPath }}` with the path to your transparent station
   artwork before import, or supply that variable in preview and on the attachment.
-- **Alternating request QR** (`alternating-qr.yml`, Subtitle) shares a
-  30-second broadcast clock with the station logo. The first 15 seconds belong
-  to the logo and the next 15 to the QR. Attach both presets to the same
+- **Alternating request QR** (`alternating-qr.yml`, Image) displays the channel's
+  request URL as a QR image. Its editable visibility expression shares the
+  30-second broadcast clock with the station logo. Attach both to the same
   decoration. Turn off the separate **Show request QR code** switch and remove
-  any permanent logo or QR attachment on that channel. Alternation requires a
-  host that applies opacity expressions to Subtitle elements. Stock
-  v1.5.0-beta.4 ignores that field and keeps the QR visible.
+  any permanent logo or QR attachment on that channel.
+- **Request QR** (`request-qr.yml`, Image) stays on screen. Both QR images
+  use the normal image size and margin controls. Hosts supporting generated
+  `qr:` image sources resolve `JukeboxRequestUrl` for the current channel.
+  Stock v1.5.0-beta.4 supports a local QR image file in the same Image element.
 
 Existing installations retain their saved elements on upgrade. To adopt a new
 ticker or alert design on those hosts, copy its `template` from `addon.toml`

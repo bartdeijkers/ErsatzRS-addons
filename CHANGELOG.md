@@ -4,6 +4,14 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-06
+
+### Changed
+
+- Video jukebox 0.3.3 supplies the permanent and alternating request QR as
+  image presets with editable size, placement and visibility. Their image
+  source resolves the current channel's request URL.
+
 ## [0.14.1] - 2026-12-06
 
 ### Changed
@@ -247,7 +255,8 @@ All notable changes are recorded here using Keep a Changelog.
   distinguish updated, already current, manual update required, and failed
   outcomes without exposing native diagnostic text.
 
-[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.1...HEAD
+[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.2...HEAD
+[0.14.2]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.0...v0.14.1
 [0.13.2]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.13.0...v0.13.1

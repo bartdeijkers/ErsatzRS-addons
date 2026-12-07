@@ -57,7 +57,7 @@ Installation adds the ticker, rotating cards, catalogue pages, request alert and
 standalone request QR to **Graphics elements**. Choose a catalogue and alert
 on the channel's Jukebox page. The ticker and alert leave space at the bottom.
 On approval, the ticker disappears for one second, the code appears for five,
-“bedankt!” appears for one, and the ticker returns after one more second.
+“Thanks!” appears for one, and the ticker returns after one more second.
 
 The QR uses **Public request site (base URL)** and the current channel's viewer
 path. Leave the base at its host default or enter the public reverse-proxy URL.
@@ -80,13 +80,14 @@ import field and select **Import**. Use a channel decoration to attach the eleme
 - **Alternating request QR** (`alternating-qr.yml`, Image) displays the channel's
   request URL as a QR image. Its editable visibility expression shares the
   30-second broadcast clock with the station logo. Attach both to the same
-  decoration. Turn off the separate **Show request QR code** switch and remove
-  any permanent logo or QR attachment on that channel.
+  decoration. Remove any permanent logo or QR attachment on that channel (and,
+  on older hosts, turn off the separate **Show request QR code** switch).
 - **Request QR** (`request-qr.yml`, Image) stays on screen. Both QR images
   use the normal image size and margin controls. Hosts supporting generated
   `qr:` image sources resolve `JukeboxRequestUrl` for the current channel.
   Stock v1.5.0-beta.4 supports a local QR image file in the same Image element.
 
-Existing installations retain their saved elements on upgrade. To adopt a new
-ticker or alert design on those hosts, copy its `template` from `addon.toml`
-into the corresponding element. Channel-specific artwork stays with the channel.
+Existing installations retain edited elements on upgrade. Hosts that refresh
+unedited package graphics (ErsatzRS after migration 202612072000) apply a new
+ticker or alert design automatically. On older hosts, copy its `template` from
+`addon.toml` into the corresponding element. Channel-specific artwork stays with the channel.

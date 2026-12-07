@@ -4,6 +4,8 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.14.3] - 2026-12-07
+
 ### Changed
 
 - Video jukebox 0.3.4 adopts The Box request alert as the default: after the
@@ -262,7 +264,8 @@ All notable changes are recorded here using Keep a Changelog.
   distinguish updated, already current, manual update required, and failed
   outcomes without exposing native diagnostic text.
 
-[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.2...HEAD
+[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.3...HEAD
+[0.14.3]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.2...v0.14.3
 [0.14.2]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.0...v0.14.1
 [0.13.2]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.13.1...v0.13.2

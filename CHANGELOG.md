@@ -4,6 +4,13 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+### Changed
+
+- Video jukebox 0.3.4 adopts The Box request alert as the default: after the
+  requested code it says “Thanks!” instead of “bedankt!”. The default ticker
+  already matches The Box design. ErsatzRS hosts that refresh unedited package
+  graphics apply both on upgrade; edited graphics keep their changes.
+
 ## [0.14.2] - 2026-12-06
 
 ### Changed

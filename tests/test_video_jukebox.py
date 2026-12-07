@@ -41,7 +41,7 @@ class VideoJukeboxTests(unittest.TestCase):
         line = next(line for line in graphics["request"]["template"].splitlines() if line.startswith("; JukeboxRequest: "))
         alert = json.loads(line.removeprefix("; JukeboxRequest: "))
         self.assertEqual([(stage["duration_ms"], stage["text"]) for stage in alert["stages"]],
-                         [(1000, ""), (5000, "{{ Code }}"), (1000, "bedankt!"), (1000, "")])
+                         [(1000, ""), (5000, "{{ Code }}"), (1000, "Thanks!"), (1000, "")])
         self.assertEqual(sum(stage["duration_ms"] for stage in alert["stages"]), alert["duration_ms"])
         self.assertIn("{{ JukeboxQrDark }}", graphics["qr"]["template"])
         self.assertNotIn("http", graphics["qr"]["template"])

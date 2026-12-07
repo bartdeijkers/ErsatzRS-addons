@@ -1,6 +1,6 @@
 manifest_version = 7
 id = "org.ersatzrs.addon.video-jukebox"
-version = "0.3.3"
+version = "0.3.4"
 license = "Zlib"
 source_url = "https://github.com/bartdeijkers/ErsatzRS-addons/tree/main/addons/org.ersatzrs.addon.video-jukebox"
 host_version = ">=1.4.0, <2.0.0"
@@ -145,7 +145,7 @@ template = '''[Script Info]
 ScriptType: v4.00+
 PlayResX: 1280
 PlayResY: 64
-; JukeboxRequest: {"text":"{{ Code }}","duration_ms":8000,"color":"0xffcc00","size_percent":5,"font":"Roboto","x_percent":50,"y_percent":97,"replace":true,"stages":[{"duration_ms":1000,"text":""},{"duration_ms":5000,"text":"{{ Code }}"},{"duration_ms":1000,"text":"bedankt!"},{"duration_ms":1000,"text":""}]}
+; JukeboxRequest: {"text":"{{ Code }}","duration_ms":8000,"color":"0xffcc00","size_percent":5,"font":"Roboto","x_percent":50,"y_percent":97,"replace":true,"stages":[{"duration_ms":1000,"text":""},{"duration_ms":5000,"text":"{{ Code }}"},{"duration_ms":1000,"text":"Thanks!"},{"duration_ms":1000,"text":""}]}
 WrapStyle: 2
 ScaledBorderAndShadow: yes
 

@@ -481,7 +481,7 @@ class InternetArchiveTests(unittest.TestCase):
     def subtitle_request(self, staging: str, languages: list[str], url: str = "https://archive.org/details/fixture-film") -> dict:
         return {
             "source_url": url, "provider_id": "fixture-film", "context_fingerprint": "a" * 64,
-            "tool_version": "internet-archive-0.3.0", "options": None, "requested_languages": languages,
+            "tool_version": "internet-archive-0.3.1", "options": None, "requested_languages": languages,
             "staging_directory": staging, "maximum_file_bytes": 4096, "maximum_staging_bytes": 8192,
             "timeout_seconds": 120,
         }
@@ -506,7 +506,7 @@ class InternetArchiveTests(unittest.TestCase):
             })
             answer = json.loads(result["output"])
             self.assertEqual((answer["provider_id"], answer["context_fingerprint"], answer["tool_version"]),
-                             ("fixture-film", "a" * 64, "internet-archive-0.3.0"))
+                             ("fixture-film", "a" * 64, "internet-archive-0.3.1"))
             self.assertEqual([t["language"] for t in answer["subtitles"]], ["nl", "en"])
             for track in answer["subtitles"]:
                 self.assertEqual((track["format"], track["provenance"], track["timeline"]), ("srt", "manual", "source"))

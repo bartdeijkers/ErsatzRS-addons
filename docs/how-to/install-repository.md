@@ -1,5 +1,12 @@
 # Install or update the add-on repository
 
+Official add-ons accept every ErsatzRS 1.x release from their minimum host
+version onwards: Internet Archive 0.3.1, Jukebox teletext 0.1.1, TV-guide
+teletext 0.1.8, X-Ray and IMDb trivia 0.1.1, yt-dlp 0.11.17 and Video jukebox
+0.3.4 or newer. After updating to these packages once, upgrading the host
+within 1.x no longer requires an add-on update first. Older packages keep the
+ranges listed below.
+
 For Internet Archive on ErsatzRS 1.4, install or update to add-on 0.1.1 from repository bundle v0.12.1 or newer.
 
 For ErsatzRS 1.4, use TV-guide teletext 0.1.4 and yt-dlp 0.11.14 or newer.

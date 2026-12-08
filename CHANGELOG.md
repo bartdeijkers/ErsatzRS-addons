@@ -4,6 +4,18 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.14.4] - 2026-12-08
+
+### Changed
+
+- Every add-on now accepts all ErsatzRS 1.x hosts (`host_version` upper bound
+  `<2.0.0`) and keeps its previous lower bound: Internet Archive 0.3.1, Jukebox
+  teletext 0.1.1, TV-guide teletext 0.1.8, X-Ray and IMDb trivia 0.1.1 and
+  yt-dlp 0.11.17. ErsatzRS keeps the add-on contract backward compatible
+  within major version 1, so later 1.x host releases need no add-on update.
+  Update installed add-ons before upgrading to ErsatzRS 1.5; refreshing the
+  repository alone does not update them.
+
 ## [0.14.3] - 2026-12-07
 
 ### Changed
@@ -264,7 +276,8 @@ All notable changes are recorded here using Keep a Changelog.
   distinguish updated, already current, manual update required, and failed
   outcomes without exposing native diagnostic text.
 
-[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.3...HEAD
+[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.4...HEAD
+[0.14.4]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.3...v0.14.4
 [0.14.3]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.2...v0.14.3
 [0.14.2]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.0...v0.14.1

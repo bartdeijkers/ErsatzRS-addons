@@ -6,7 +6,7 @@ operator-installed yt-dlp. Always download or update to the
 before configuring the add-on. ErsatzRS supplies its managed FFmpeg runtime;
 yt-dlp is deliberately not bundled or updated automatically by the add-on.
 
-Package 0.11.16 supports ErsatzRS 1.4 while retaining the previous host range.
+Package 0.11.17 supports every ErsatzRS 1.x release while retaining the previous lower bound.
 Update the installed add-on before upgrading the host; refreshing the repository
 alone does not replace the installed package.
 

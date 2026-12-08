@@ -4,7 +4,7 @@
 // `node:` built-ins are used, so the ARMv7 entrypoint can use Node.js where
 // Deno publishes no build.
 
-export const ADDON_VERSION = "0.3.0";
+export const ADDON_VERSION = "0.3.1";
 export const USER_AGENT =
   `ErsatzRS-InternetArchive/${ADDON_VERSION} (+https://github.com/bartdeijkers/ErsatzRS-addons)`;
 export const ARCHIVE_ORIGIN = "https://archive.org";

@@ -68,6 +68,16 @@ class RepositoryTests(unittest.TestCase):
             )
             self.assertEqual(manifest["id"], addon_directory.name)
 
+    def test_every_addon_accepts_the_whole_host_major(self) -> None:
+        # ErsatzRS keeps add-ons backward compatible within a major version, so
+        # an official manifest never caps its host range below the next major.
+        for manifest_path in sorted((ROOT / "addons").glob("*/addon.toml")):
+            manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
+            with self.subTest(addon=manifest["id"]):
+                bounds = [part.strip() for part in manifest["host_version"].split(",")]
+                upper = [bound for bound in bounds if bound.startswith("<")]
+                self.assertEqual(upper, ["<2.0.0"])
+
     def test_repository_bundle_build_script(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             output = pathlib.Path(temporary) / "ErsatzRS-addons.zip"

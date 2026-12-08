@@ -1,6 +1,6 @@
 # TV-guide teletext
 
-A local, network-free `teletext.pages.v3` producer for ErsatzRS 1.1.x, 1.2.x, 1.3.x and 1.4.x with the
+A local, network-free `teletext.pages.v3` producer for every ErsatzRS 1.x release from 1.1.0 with the
 accepted Phase 9A v3 host contract. Explicit installation/enabling is required.
 Linux x64, Linux ARM64 and Windows use Deno 2. Linux ARMv7 uses Node.js 22.18 or
 newer because Deno has no official ARMv7 binary. Debian-family ARMv7 systems

@@ -7,6 +7,10 @@ that ZIP directly to the release.
 ## Prepare the release commit
 
 1. Confirm each changed add-on manifest has the intended version and metadata.
+   Every `host_version` keeps its lower bound and ends at `<2.0.0`: ErsatzRS
+   1.x releases stay backward compatible with add-ons, so a new 1.x host does
+   not require a new add-on package. Only a new host major version may break
+   add-ons; raise the upper bound to that major after verifying the add-on.
 2. Run the cross-platform repository tests on the platforms affected by the
    change.
 3. Build and inspect the offline bundle:
@@ -55,9 +59,8 @@ python3 -m zipfile -t dist/release/ErsatzRS-addons.zip
 ```
 
 Confirm the asset contains `repository.toml` and the complete `addons/` tree.
-For v0.11.15, inspect both manifest identities: TV-guide teletext 0.1.6 and
-yt-dlp 0.11.14, with host ranges accepting ErsatzRS 1.4. Repository and add-on
-versions are separate. Record the exact tag commit, all applicable validation
+Inspect every manifest identity and confirm each host range ends at
+`<2.0.0`. Repository and add-on versions are separate. Record the exact tag commit, all applicable validation
 and publication job results, and the downloaded ZIP digest. Compare its member
 bytes and executable modes with the release source and its ZIP digest with
 the uploaded workflow artifact; older releases do not prove the new package.

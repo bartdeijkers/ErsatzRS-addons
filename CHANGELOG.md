@@ -4,6 +4,16 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+### Changed
+
+- Every official add-on accepts all ErsatzRS 1.x hosts from its previous
+  minimum version: Internet Archive 0.3.1, Jukebox teletext 0.1.1, TV-guide
+  teletext 0.1.8, X-Ray and IMDb trivia 0.1.1 and yt-dlp 0.11.17 now end their
+  host range at `<2.0.0`, as Video jukebox already did. ErsatzRS keeps add-ons
+  backward compatible within major version 1; only a 2.0 host may break them.
+  Update the installed add-ons once; later 1.x host upgrades then need no
+  add-on update first.
+
 ## [0.14.3] - 2026-12-07
 
 ### Changed

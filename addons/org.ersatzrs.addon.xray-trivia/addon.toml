@@ -1,9 +1,9 @@
 manifest_version = 6
 id = "org.ersatzrs.addon.xray-trivia"
-version = "0.1.1"
+version = "0.2.0"
 license = "Zlib"
 source_url = "https://github.com/bartdeijkers/ErsatzRS-addons/tree/main/addons/org.ersatzrs.addon.xray-trivia"
-host_version = ">=1.1.0, <2.0.0"
+host_version = ">=1.5.0, <2.0.0"
 
 name = { "en-US" = "X-Ray and IMDb trivia", nl = "X-Ray en IMDb-trivia" }
 summary = { "en-US" = "Show cast, roles and spoiler-aware IMDb trivia for the programme on air.", nl = "Bekijk de cast, rollen en IMDb-trivia van het huidige programma. Reveal onthult de spoilers." }
@@ -13,6 +13,9 @@ id = "addon.check.v1"
 
 [[capabilities]]
 id = "teletext.pages.v3"
+
+[[capabilities]]
+id = "media.sidecars.v1"
 
 [entrypoints."linux-x64"]
 path = "addon.sh"
@@ -36,6 +39,7 @@ kind = "windows_batch"
 [permissions]
 network_hosts = []
 media_read = true
+sidecar_suffixes = [".xray.json"]
 managed_ffmpeg = false
 external_commands = ["node"]
 
@@ -45,3 +49,11 @@ label = { "en-US" = "Source channel ID (required for multi-channel guides)", nl 
 kind = "string"
 required = false
 options = []
+
+[[settings]]
+key = "SIDECAR_SOURCE"
+label = { "en-US" = "Sidecar source", nl = "Bron van sidecars", "de-DE" = "Quelle der Begleitdateien", "fr-FR" = "Source des fichiers annexes", "it-IT" = "Origine dei file associati", "pt-BR" = "Origem dos arquivos auxiliares", pl = "Źródło plików towarzyszących", "es-419" = "Origen de archivos auxiliares", "es-ES" = "Origen de archivos auxiliares" }
+kind = "enum"
+required = false
+default = "host"
+options = ["host", "legacy-index"]

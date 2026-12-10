@@ -49,7 +49,24 @@ if (import.meta.main) {
     ) {
       throw new Error("Invalid channel ID");
     }
+    const mode = env.ERSATZRS_ADDON_SETTING_SIDECAR_SOURCE || "host";
+    if (mode !== "host" && mode !== "legacy-index") {
+      throw new Error("Invalid sidecar source");
+    }
+    const hostSupportsSidecars = env.ERSATZRS_ADDON_SIDECAR_SUFFIXES?.split(",")
+      .includes(".xray.json");
     if (op === "check") {
+      if (mode === "host" && !hostSupportsSidecars) {
+        console.log(
+          JSON.stringify({
+            status: "unavailable",
+            code: "sidecar-discovery-unavailable",
+            message:
+              "Install an ErsatzRS host with media.sidecars.v1 support for automatic sidecar discovery.",
+          }),
+        );
+        exit(0);
+      }
       console.log(
         JSON.stringify({
           status: "ready",
@@ -61,8 +78,16 @@ if (import.meta.main) {
       const guide = await request();
       const channel = selectChannel(guide, selected);
       const { mediaId } = currentItem(channel, guide.captured_at);
+      const current = guide.current_sidecars;
+      const paths = mode === "legacy-index"
+        ? undefined
+        : hostSupportsSidecars && current &&
+            current.channel_id === channel.id &&
+            String(current.media_item_id) === mediaId
+        ? current.paths ?? []
+        : [];
       const source = mediaId
-        ? await readCurrentSidecar(env.ERSATZRS_ADDON_DATA_DIR, mediaId)
+        ? await readCurrentSidecar(env.ERSATZRS_ADDON_DATA_DIR, mediaId, paths)
         : undefined;
       const output = JSON.stringify(generate(guide, channel, source));
       if (new TextEncoder().encode(output).length > 8 * 1024 * 1024) {

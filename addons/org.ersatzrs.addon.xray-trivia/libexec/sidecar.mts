@@ -94,24 +94,32 @@ function sidecar(value: unknown): Item {
   };
 }
 
+async function indexedPaths(
+  dataDir: string | undefined,
+  mediaId: string,
+): Promise<unknown[]> {
+  if (!dataDir || !isAbsolute(dataDir)) return [];
+  const index = await readJson(
+    join(dataDir, "sidecar-index", mediaId + ".json"),
+    64 * 1024,
+  );
+  return record(index) && index.schema_version === 1 &&
+      Array.isArray(index.paths)
+    ? index.paths
+    : [];
+}
+
 export async function readCurrentSidecar(
   dataDir: string | undefined,
   mediaId: string,
+  suppliedPaths?: string[],
 ) {
-  if (!dataDir || !isAbsolute(dataDir) || !positiveId(mediaId)) {
-    return undefined;
-  }
+  if (!positiveId(mediaId)) return undefined;
   try {
-    const index = await readJson(
-      join(dataDir, "sidecar-index", mediaId + ".json"),
-      64 * 1024,
-    );
-    if (
-      !record(index) || index.schema_version !== 1 ||
-      !Array.isArray(index.paths) || index.paths.length > 128
-    ) return undefined;
+    const paths = suppliedPaths ?? await indexedPaths(dataDir, mediaId);
+    if (!Array.isArray(paths) || paths.length > 128) return undefined;
     let item: Item | undefined;
-    for (const path of new Set(index.paths)) {
+    for (const path of new Set(paths)) {
       if (
         !string(path, 4096) || !isAbsolute(path) ||
         !path.toLowerCase().endsWith(".xray.json") || path.includes("\u0000")

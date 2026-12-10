@@ -4,6 +4,10 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+
+- X-Ray and IMDb trivia 0.2.0 can use the sidecars found by the host for the film on air. Scanning the local library and enabling the add-on restores cast and trivia after a clean install.
+
 ### Changed
 
 - Every official add-on accepts all ErsatzRS 1.x hosts from its previous

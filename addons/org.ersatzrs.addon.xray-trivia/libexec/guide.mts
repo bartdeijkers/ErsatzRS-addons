@@ -22,6 +22,7 @@ export type Request = {
   timezone: string;
   captured_at: string;
   channels: Channel[];
+  current_sidecars?: { channel_id: Id; media_item_id: Id; paths: string[] };
 };
 
 // JSON.parse rounds i64 IDs by default. Recover their original digits before lookup.

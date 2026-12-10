@@ -60,18 +60,22 @@ class XrayTriviaTests(unittest.TestCase):
         obj["trivia"].append({"text": "Unverified note", "source": "https://www.imdb.com/title/tt0000002/"})
         self.file.write_text(json.dumps(obj), encoding="utf-8")
 
-    def invoke(self, request=None, selected=None, runtime="node", op="pages"):
+    def invoke(self, request=None, selected=None, runtime="node", op="pages", mode="legacy-index", supports=True):
         runner = shutil.which(runtime)
         if not runner:
             self.skipTest(f"{runtime} is unavailable")
         env = dict(os.environ)
         env.pop("ERSATZRS_ADDON_SETTING_CHANNEL_ID", None)
+        env.pop("ERSATZRS_ADDON_SIDECAR_SUFFIXES", None)
+        env["ERSATZRS_ADDON_SETTING_SIDECAR_SOURCE"] = mode
+        if supports:
+            env["ERSATZRS_ADDON_SIDECAR_SUFFIXES"] = ".xray.json"
         env["ERSATZRS_ADDON_DATA_DIR"] = str(self.root)
         if selected is not None:
             env["ERSATZRS_ADDON_SETTING_CHANNEL_ID"] = str(selected)
         if runtime == "deno":
             cmd = [runner, "run", "--quiet", f"--allow-read={self.root}",
-                   "--allow-env=ERSATZRS_ADDON_DATA_DIR,ERSATZRS_ADDON_SETTING_CHANNEL_ID",
+                   "--allow-env=ERSATZRS_ADDON_DATA_DIR,ERSATZRS_ADDON_SETTING_CHANNEL_ID,ERSATZRS_ADDON_SETTING_SIDECAR_SOURCE,ERSATZRS_ADDON_SIDECAR_SUFFIXES",
                    str(PACKAGE / "libexec/pages.mts"), op]
         elif os.name == "nt":
             cmd = [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", str(PACKAGE / "addon.bat"), op]
@@ -120,6 +124,28 @@ class XrayTriviaTests(unittest.TestCase):
         self.assertNotIn("First actor", json.dumps(self.result(request)))
         self.index_paths([self.media / "Feature.mkv"])
         self.assertIn("Geen castgegevens", json.dumps(self.result(request)))
+
+    def test_host_discovery_with_new_ids_and_conflicting_legacy_pointer(self):
+        new_id = 9007199254740995
+        request = guide([channel(27, new_id, "Same title")])
+        self.write_item("Stale actor")
+        stale = self.media / "Remake.xray.json"
+        shutil.copyfile(self.file, stale)
+        (self.index / f"{new_id}.json").write_text(json.dumps({"schema_version": 1, "paths": [str(stale)]}))
+        self.write_item("Restored actor")
+        current = {"channel_id": 27, "media_item_id": new_id, "paths": [str(self.file)]}
+        def output(fields):
+            return json.dumps(self.result(dict(request, **fields), mode="host"))
+        text = output({"current_sidecars": current})
+        self.assertIn("Restored actor", text)
+        self.assertIn("Safe fact", text)
+        self.assertNotIn("Stale actor", text)
+        for fields in ({}, {"current_sidecars": dict(current, media_item_id=new_id-1)},
+                       {"current_sidecars": dict(current, channel_id=28)},
+                       {"current_sidecars": dict(current, paths=[str(self.file), str(stale)])}):
+            self.assertIn("Geen castgegevens", output(fields))
+        self.assertEqual(self.result(op="check", mode="host", supports=False)["status"], "unavailable")
+        self.assertEqual(self.result(op="check", mode="host")["status"], "ready")
 
     def test_ready_and_deno_with_scoped_read_access(self):
         self.assertEqual(self.result(op="check")["status"], "ready")

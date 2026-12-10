@@ -17,6 +17,21 @@ set the add-on's `CHANNEL_ID` in the applicable profile to the exact numeric
 database ID of the intended guide channel. A single-channel request selects
 that channel automatically. Dutch and English page text are included.
 
+## Restore local media through the admin UI
+
+Use an ErsatzRS build that supports `media.sidecars.v1`. Restore and scan the
+local libraries in **Media Sources → Local** and **Media → Libraries**. Keep
+each sidecar next to its video. Install and enable this package in **Settings →
+Add-ons** and run **Check**. Leave **Sidecar source** at **host**. In the
+channel's **Teletext → Sources**, enable this producer and select that channel
+for its guide. Recreate any channel-ID override using the new channel's admin
+URL. Save and publish the edition and check pages 230 and 231 against the film
+currently airing. For a time-shifted channel, check its own guide.
+
+The host locates the declared sidecars for the current segment of that channel
+on each capture. Missing or conflicting files leave the relevant pages empty.
+Restoring a fresh database requires no index rebuild or file-path settings.
+
 ## Add information next to a media file
 
 For `Feature.mkv`, put the sidecar in `Feature.xray.json` in the same
@@ -44,7 +59,9 @@ and 128 KiB per sidecar. Cast names can contain up to 120 characters,
 roles up to 160, and each trivia fact up to 1,600. Store sidecars on media
 paths visible to the server's operating-system account.
 
-Use the included operator tool to index media IDs and sidecar locations.
+## Existing operator-maintained indexes
+
+Select **legacy-index** in **Sidecar source** only if you maintain an existing index, for example for provider libraries. Use the included operator tool to index media IDs and sidecar locations.
 Pass the existing SQLite database path and this add-on's data-directory path.
 The indexer opens SQLite read-only.
 

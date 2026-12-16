@@ -1,3 +1,4 @@
+import { displayText } from "./display-text.mts";
 import { episodeEdition } from "./edition.mts";
 // The host owns validation/publication. This pure producer uses only supplied guide data.
 const WIDTH = 36;
@@ -327,9 +328,13 @@ function text(value: string): string {
   }
   return value;
 }
-// Wrap complete Unicode code points, never truncate titles or transliterate characters.
+// These scripts have no native teletext character set. Include shared marks
+// such as the Japanese long vowel mark. Keep native alphabets intact.
+const cjk =
+  /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\p{Script_Extensions=Hangul}\p{Script_Extensions=Bopomofo}]+/gu;
+
 export function wrap(value: string): string[] {
-  const characters = Array.from(text(value));
+  const characters = Array.from(text(value).replace(cjk, displayText));
   if (!characters.length) return [""];
   const result: string[] = [];
   for (let i = 0; i < characters.length; i += WIDTH) {

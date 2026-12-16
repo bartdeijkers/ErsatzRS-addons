@@ -214,6 +214,27 @@ class TvGuideTeletextTests(unittest.TestCase):
         self.assertIn("02:30 GMT+2", self.text(result))
         self.assertIn("02:30 GMT+1", self.text(result))
 
+    def test_guide_converts_unsupported_characters_before_wrapping(self):
+        guide = request()
+        channel = guide["channels"][0]
+        channel["name"] = "Radio 東京"
+        item = channel["programmes"][0]
+        item.update(title="Café マー", sub_title="漢字")
+        channel["programmes"][1]["custom_title"] = "밤"
+        result = self.produce(guide)
+        text = self.text(result)
+        self.assertIn("Radio (U+6771)(U+4EAC)", text)
+        self.assertIn("Now: Café (U+30DE)(U+30FC)", text)
+        self.assertIn("Next: (U+BC24)", text)
+        self.assertIn("(U+6F22)(U+5B57)", text)
+        self.assertEqual(result["service"]["generation"], guide["generation"])
+        item.update(start="2026-10-25T18:00:00Z", stop="2026-10-25T18:15:00Z",
+                    custom_title="あ" * 8)
+        guide["page_layout"] = json.dumps([{"page": 200}, {"page": 201, "source": "1", "range": "early"}])
+        text = self.text(self.produce(guide))
+        self.assertIn("(U+3042)" * 8, "".join(text.splitlines()))
+        self.assertTrue(all(len(line) <= 36 for line in text.splitlines()))
+
     def test_long_multilingual_title_is_wrapped_without_loss(self):
         guide = request()
         title = "Café Καλημέρα Warszawa München " * 5

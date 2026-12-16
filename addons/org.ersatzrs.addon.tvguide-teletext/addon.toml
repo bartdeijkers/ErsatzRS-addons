@@ -1,6 +1,6 @@
 manifest_version = 6
 id = "org.ersatzrs.addon.tvguide-teletext"
-version = "0.1.8"
+version = "0.1.9"
 license = "Zlib"
 source_url = "https://github.com/bartdeijkers/ErsatzRS-addons/tree/main/addons/org.ersatzrs.addon.tvguide-teletext"
 host_version = ">=1.1.0, <2.0.0"

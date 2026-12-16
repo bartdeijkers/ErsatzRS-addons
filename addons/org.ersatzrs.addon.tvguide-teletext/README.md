@@ -23,6 +23,11 @@ use the supplied IANA timezone and include the UTC offset to distinguish DST
 folds. Filler gaps are not invented as named programmes; a missing context is
 shown as no listed programme.
 
+In ordinary and Atlas listings, the guide converts Chinese, Japanese and
+Korean characters outside the teletext alphabets to display text such as
+`(U+30D0)` before wrapping. Original metadata and programme identities stay
+unchanged.
+
 On an Atlas-capable host, enable the TV guide in the channel's Sources tab.
 Choose Guide index or Programme guide and assign any free page from 100 through 899. Each programme guide
 can select its own channel and time range. The evening ranges start at 18:00

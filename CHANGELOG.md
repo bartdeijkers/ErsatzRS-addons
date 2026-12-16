@@ -4,6 +4,13 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+### Fixed
+
+- TV-guide teletext 0.1.9 keeps ordinary and Atlas listings encodable when a
+  channel name, programme title or subtitle contains Chinese, Japanese or
+  Korean characters. The guide applies its existing display fallback before
+  wrapping and leaves library metadata intact.
+
 ### Added
 
 - X-Ray and IMDb trivia 0.2.0 can use the sidecars found by the host for the film on air. Scanning the local library and enabling the add-on restores cast and trivia after a clean install.

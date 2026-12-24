@@ -51,6 +51,51 @@ public class PlaylistFixture {
         if ($rows[$index].is_live -ne $false) { throw 'finite legacy liveness changed' }
     }
     if ($rows[4].is_live -ne $true) { throw 'live legacy liveness changed' }
+    $single = @{id='singleton';webpage_url='https://media.example.test/watch';url='https://stream.example.test/transient';title='Single';duration=42;availability='public'}
+    [IO.File]::WriteAllText($env:PLAYLIST_FIXTURE_DATA, ($single | ConvertTo-Json -Compress))
+    $rows = @(& $candidate | ForEach-Object { $_ | ConvertFrom-Json })
+    if ($LASTEXITCODE -ne 0 -or $rows.Count -ne 1 -or $rows[0].provider_id -ne 'singleton' -or
+        $rows[0].url -ne $single.webpage_url -or $rows[0].duration_seconds -ne 42) {
+        throw 'single video missing or changed'
+    }
+    $single.Remove('webpage_url')
+    [IO.File]::WriteAllText($env:PLAYLIST_FIXTURE_DATA, ($single | ConvertTo-Json -Compress))
+    $rows = @(& $candidate | ForEach-Object { $_ | ConvertFrom-Json })
+    if ($LASTEXITCODE -ne 0 -or $rows.Count -ne 1 -or $rows[0].url -ne $env:PLAYLIST_URL) {
+        throw 'transient single-video URL persisted'
+    }
+    $single.entries = @()
+    [IO.File]::WriteAllText($env:PLAYLIST_FIXTURE_DATA, ($single | ConvertTo-Json -Compress))
+    $rows = @(& $candidate)
+    if ($LASTEXITCODE -ne 0 -or $rows.Count -ne 0) { throw 'empty playlist became a video' }
+    $single.Remove('entries')
+    $single._type = 'playlist'
+    [IO.File]::WriteAllText($env:PLAYLIST_FIXTURE_DATA, ($single | ConvertTo-Json -Compress))
+    $rows = @(& $candidate)
+    if ($LASTEXITCODE -ne 0 -or $rows.Count -ne 0) { throw 'incomplete playlist became a video' }
+    # Exercise the native stdout pipe. In-process calls cannot catch a lossy
+    # Windows code page turning typographic quotes into JSON delimiters.
+    $plot = ([string][char]0x201c) + 'Film' + [char]0x201d + ' ' + [char]0x25ba + ' ' + [char]0x96ea
+    $json = '{"id":"utf8","title":"Test","description":"\u201cFilm\u201d \u25ba \u96ea","duration":60}'
+    [IO.File]::WriteAllText($env:PLAYLIST_FIXTURE_DATA, $json)
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName = 'powershell.exe'
+    $probe = Join-Path $stage 'probe.ps1'
+    [IO.File]::WriteAllText($probe, '[Console]::OutputEncoding = [Text.Encoding]::GetEncoding(437)' + [Environment]::NewLine + '& (Join-Path $PSScriptRoot ''youtube-list.ps1'')')
+    $info.Arguments = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $probe + '"'
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.RedirectStandardOutput = $true
+    $info.StandardOutputEncoding = [System.Text.UTF8Encoding]::new($false, $true)
+    $process = [System.Diagnostics.Process]::Start($info)
+    try {
+        $raw = $process.StandardOutput.ReadToEnd()
+        $process.WaitForExit()
+        if ($process.ExitCode -ne 0 -or ($raw | ConvertFrom-Json).plot -cne $plot) {
+            throw 'Windows listing did not preserve Unicode metadata on stdout'
+        }
+    } finally { $process.Dispose() }
+
     Write-Output 'PASS: native Windows listing retains named/missing/null/blank titles, order, identities, availability, restrictions, durations and consistent unknown/finite/live wire liveness.'
 } finally {
     Remove-Item -LiteralPath $stage -Recurse -Force

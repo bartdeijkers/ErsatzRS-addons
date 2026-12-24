@@ -6,6 +6,10 @@ All notable changes are recorded here using Keep a Changelog.
 
 ### Fixed
 
+- On Windows, yt-dlp 0.11.18 keeps a single video in a Remote Stream playlist when
+  the library refreshes. An empty playlist still returns no entries. Listings
+  now use UTF-8 so Unicode titles and descriptions cannot break the JSON output.
+
 - TV-guide teletext 0.1.9 keeps ordinary and Atlas listings encodable when a
   channel name, programme title or subtitle contains Chinese, Japanese or
   Korean characters. The guide applies its existing display fallback before

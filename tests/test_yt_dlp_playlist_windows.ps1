@@ -51,6 +51,28 @@ public class PlaylistFixture {
         if ($rows[$index].is_live -ne $false) { throw 'finite legacy liveness changed' }
     }
     if ($rows[4].is_live -ne $true) { throw 'live legacy liveness changed' }
+    $single = @{id='singleton';webpage_url='https://media.example.test/watch';url='https://stream.example.test/transient';title='Single';duration=42;availability='public'}
+    [IO.File]::WriteAllText($env:PLAYLIST_FIXTURE_DATA, ($single | ConvertTo-Json -Compress))
+    $rows = @(& $candidate | ForEach-Object { $_ | ConvertFrom-Json })
+    if ($LASTEXITCODE -ne 0 -or $rows.Count -ne 1 -or $rows[0].provider_id -ne 'singleton' -or
+        $rows[0].url -ne $single.webpage_url -or $rows[0].duration_seconds -ne 42) {
+        throw 'single video missing or changed'
+    }
+    $single.Remove('webpage_url')
+    [IO.File]::WriteAllText($env:PLAYLIST_FIXTURE_DATA, ($single | ConvertTo-Json -Compress))
+    $rows = @(& $candidate | ForEach-Object { $_ | ConvertFrom-Json })
+    if ($LASTEXITCODE -ne 0 -or $rows.Count -ne 1 -or $rows[0].url -ne $env:PLAYLIST_URL) {
+        throw 'transient single-video URL persisted'
+    }
+    $single.entries = @()
+    [IO.File]::WriteAllText($env:PLAYLIST_FIXTURE_DATA, ($single | ConvertTo-Json -Compress))
+    $rows = @(& $candidate)
+    if ($LASTEXITCODE -ne 0 -or $rows.Count -ne 0) { throw 'empty playlist became a video' }
+    $single.Remove('entries')
+    $single._type = 'playlist'
+    [IO.File]::WriteAllText($env:PLAYLIST_FIXTURE_DATA, ($single | ConvertTo-Json -Compress))
+    $rows = @(& $candidate)
+    if ($LASTEXITCODE -ne 0 -or $rows.Count -ne 0) { throw 'incomplete playlist became a video' }
     Write-Output 'PASS: native Windows listing retains named/missing/null/blank titles, order, identities, availability, restrictions, durations and consistent unknown/finite/live wire liveness.'
 } finally {
     Remove-Item -LiteralPath $stage -Recurse -Force

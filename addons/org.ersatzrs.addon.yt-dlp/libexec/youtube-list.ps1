@@ -50,9 +50,19 @@ try {
     $json = & $env:YT_DLP_BIN --no-config --no-update --cache-dir $env:YT_DLP_CACHE_DIR --quiet --flat-playlist --dump-single-json $env:PLAYLIST_URL
     if ($LASTEXITCODE -ne 0) { throw 'yt-dlp could not enumerate the playlist' }
     $playlist = $json | ConvertFrom-Json
-    $entries = @($playlist.entries)
+    # A single video is the root object. An explicit empty playlist stays empty.
+    $singleVideo = $playlist.PSObject.Properties.Name -notcontains 'entries' -and
+        $playlist._type -notin @('playlist', 'multi_video') -and
+        -not [string]::IsNullOrWhiteSpace([string]$playlist.id)
+    $entries = if ($singleVideo) { @($playlist) } else { @($playlist.entries) }
     foreach ($entry in $entries) {
-        $url = if ($entry.webpage_url) { [string]$entry.webpage_url } elseif ($entry.url) { [string]$entry.url } else { continue }
+        $url = if ($entry.webpage_url) {
+            [string]$entry.webpage_url
+        } elseif ($singleVideo) {
+            $env:PLAYLIST_URL
+        } elseif ($entry.url) {
+            [string]$entry.url
+        } else { continue }
         $genres = @($entry.categories | Where-Object { $null -ne $_ })
         $tags = @($entry.tags | Where-Object { $null -ne $_ })
         $liveness = Liveness $entry

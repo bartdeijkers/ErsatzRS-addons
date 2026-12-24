@@ -47,6 +47,9 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'yt-dlp playlist metadata was invalid' }
         exit 0
     }
+    # Windows PowerShell can turn typographic quotes into unescaped JSON
+    # delimiters when it writes a listing through a legacy console code page.
+    [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
     $json = & $env:YT_DLP_BIN --no-config --no-update --cache-dir $env:YT_DLP_CACHE_DIR --quiet --flat-playlist --dump-single-json $env:PLAYLIST_URL
     if ($LASTEXITCODE -ne 0) { throw 'yt-dlp could not enumerate the playlist' }
     $playlist = $json | ConvertFrom-Json

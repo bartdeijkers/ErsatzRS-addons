@@ -4,20 +4,38 @@ All notable changes are recorded here using Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.15.3] - 2026-12-27
+
+### Fixed
+
+- Incremental yt-dlp 0.11.19 imports verify the complete page when a provider omits
+  its total. Already archived videos no longer cause an empty page to fail
+  or a single new video to hide later additions.
+
+## [0.15.2] - 2026-12-24
+
 ### Fixed
 
 - On Windows, yt-dlp 0.11.18 keeps a single video in a Remote Stream playlist when
   the library refreshes. An empty playlist still returns no entries. Listings
   now use UTF-8 so Unicode titles and descriptions cannot break the JSON output.
 
+## [0.15.1] - 2026-12-16
+
+### Fixed
+
 - TV-guide teletext 0.1.9 keeps ordinary and Atlas listings encodable when a
   channel name, programme title or subtitle contains Chinese, Japanese or
   Korean characters. The guide applies its existing display fallback before
   wrapping and leaves library metadata intact.
 
+## [0.15.0] - 2026-12-11
+
 ### Added
 
 - X-Ray and IMDb trivia 0.2.0 can use the sidecars found by the host for the film on air. Scanning the local library and enabling the add-on restores cast and trivia after a clean install.
+
+## [0.14.4] - 2026-12-08
 
 ### Changed
 
@@ -289,7 +307,12 @@ All notable changes are recorded here using Keep a Changelog.
   distinguish updated, already current, manual update required, and failed
   outcomes without exposing native diagnostic text.
 
-[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.3...HEAD
+[Unreleased]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.15.3...HEAD
+[0.15.3]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.15.2...v0.15.3
+[0.15.2]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.15.1...v0.15.2
+[0.15.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.15.0...v0.15.1
+[0.15.0]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.4...v0.15.0
+[0.14.4]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.3...v0.14.4
 [0.14.3]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.2...v0.14.3
 [0.14.2]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/bartdeijkers/ErsatzRS-addons/compare/v0.14.0...v0.14.1

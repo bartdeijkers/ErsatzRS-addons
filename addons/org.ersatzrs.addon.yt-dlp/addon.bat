@@ -62,6 +62,7 @@ if errorlevel 1 goto :missing
 call :require_program "deno.exe"
 if errorlevel 1 goto :missing_js_runtime
 deno.exe run --quiet --allow-net=i.ytimg.com:443 --allow-env=YT_DLP_BIN,YT_DLP_CACHE_DIR --allow-run "%~dp0libexec\media-list-import.ts" "%OPERATION%"
+if "%errorlevel%"=="65" goto :window_failed
 if errorlevel 1 goto :import_failed
 exit /b 0
 
@@ -114,6 +115,10 @@ if not defined ERSATZRS_REMOTE_STREAM_SEEK set "ERSATZRS_REMOTE_STREAM_SEEK=0"
 deno.exe run --quiet --allow-env --allow-run "%~dp0libexec\fragment-playback.ts"
 if errorlevel 1 goto :provider_failed
 exit /b 0
+
+:window_failed
+call :fail provider-rejected "Cannot verify the playlist window. Compare the entire source." 65
+exit /b 65
 
 :import_failed
 call :fail operation-failed "The media-list import failed." 70

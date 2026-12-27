@@ -495,6 +495,7 @@ function v2ProviderWindow(
   entries: JsonObject[],
   offset: number,
   maxItems: number,
+  measured?: number,
 ): { examined: number; complete: boolean; totalHint?: number } {
   const total = positiveInteger(playlist.playlist_count);
   const positions = requestedProviderPositions(playlist, offset, maxItems);
@@ -544,7 +545,9 @@ function v2ProviderWindow(
   }
 
   let examined: number;
-  if (total !== undefined) {
+  if (measured !== undefined) {
+    examined = measured;
+  } else if (total !== undefined) {
     examined = Math.min(maxItems, Math.max(0, total - offset));
   } else if (
     positions !== undefined && positions.length > 0 &&
@@ -567,6 +570,49 @@ function v2ProviderWindow(
   };
 }
 
+// Archive filtering removes positions as well as records. Without a total,
+// measure the same bounded range without modifying the staged archive.
+async function measureWindow(
+  args: string[],
+  filtered: JsonObject,
+  offset: number,
+  limit: number,
+): Promise<number> {
+  const result = await runProvider(args);
+  if (!result.success) throw new Error("playlist probe failed");
+  const page = parseProviderJson(result);
+  if (
+    !Array.isArray(page.entries) || page.entries.length > limit ||
+    (filtered.id && page.id !== filtered.id)
+  ) throw new Error("invalid playlist probe");
+  const positions = requestedProviderPositions(page, offset, limit);
+  const total = positiveInteger(page.playlist_count);
+  const count = page.entries.length;
+  if (
+    (positions && positions.length !== count) ||
+    (total && count !== Math.min(limit, Math.max(0, total - offset)))
+  ) throw new Error("inconsistent playlist probe");
+  const ids = page.entries.map((raw, i) => {
+    const entry = object(raw);
+    const id = text(entry?.id);
+    const expected = offset + i + 1;
+    if (
+      !id || (positions && positions[i] !== expected) ||
+      (entry?.playlist_index != null && entry.playlist_index !== expected)
+    ) throw new Error("incomplete playlist probe");
+    return id;
+  });
+  const emitted = filtered.entries as JsonObject[];
+  const ranks = requestedProviderPositions(filtered, offset, limit);
+  for (const [i, entry] of emitted.entries()) {
+    const rank = positiveInteger(entry.playlist_index ?? ranks?.[i]);
+    if (!rank || !text(entry.id) || ids[rank - offset - 1] !== entry.id) {
+      throw new Error("playlist changed during discovery");
+    }
+  }
+  return count;
+}
+
 async function discoverV2(request: DiscoverV2Request): Promise<void> {
   const offset = request.cursor === undefined ? 0 : Number(request.cursor);
   if (!Number.isSafeInteger(offset) || offset < 0) {
@@ -586,7 +632,7 @@ async function discoverV2(request: DiscoverV2Request): Promise<void> {
   }
   const maxItems = Math.min(Math.max(request.limits.max_items, 1), 250);
   const header = offset === 0 ? await extractListHeader(request) : undefined;
-  const result = await runProvider([
+  const range = [
     "--no-config",
     "--no-update",
     "--quiet",
@@ -596,6 +642,9 @@ async function discoverV2(request: DiscoverV2Request): Promise<void> {
     String(offset + 1),
     "--playlist-end",
     String(offset + maxItems),
+  ];
+  const result = await runProvider([
+    ...range,
     "--download-archive",
     request.archive.staged_path,
     "--force-write-archive",
@@ -606,10 +655,11 @@ async function discoverV2(request: DiscoverV2Request): Promise<void> {
     throw new Error("yt-dlp discovery failed");
   }
 
-  if (!result.stdout.trim() || result.stdout.trim() === "null") {
-    if (request.mode !== "incremental" || offset !== 0) {
-      throw new Error("yt-dlp returned no JSON object");
-    }
+  const empty = !result.stdout.trim() || result.stdout.trim() === "null";
+  if (empty && request.mode !== "incremental") {
+    throw new Error("yt-dlp returned no JSON object");
+  }
+  if (empty && offset === 0 && !Array.isArray(header?.entries)) {
     emit({
       record_type: "page",
       complete: true,
@@ -625,7 +675,9 @@ async function discoverV2(request: DiscoverV2Request): Promise<void> {
     return;
   }
 
-  const playlist = parseProviderJson(result);
+  const playlist: JsonObject = empty
+    ? { entries: [] }
+    : parseProviderJson(result);
   const rawEntries = Array.isArray(playlist.entries)
     ? playlist.entries
     : [playlist];
@@ -634,7 +686,34 @@ async function discoverV2(request: DiscoverV2Request): Promise<void> {
     throw new Error("yt-dlp returned an invalid unarchived item");
   }
   const providerEntries = entries as JsonObject[];
-  const window = v2ProviderWindow(playlist, providerEntries, offset, maxItems);
+  let window;
+  try {
+    if (
+      request.mode === "incremental" && Array.isArray(playlist.entries) &&
+      !positiveInteger(playlist.playlist_count) &&
+      providerEntries.length < maxItems
+    ) {
+      const examined = await measureWindow(
+        [...range, "--dump-single-json", request.source_url],
+        playlist,
+        offset,
+        maxItems,
+      );
+      // A full range proves progress, never the end of the playlist.
+      window = v2ProviderWindow(
+        playlist,
+        providerEntries,
+        offset,
+        maxItems,
+        examined,
+      );
+    } else {
+      window = v2ProviderWindow(playlist, providerEntries, offset, maxItems);
+    }
+  } catch {
+    // Wrappers map this status to a redacted provider diagnostic.
+    Deno.exit(65);
+  }
   const listTitle = text(playlist.title) ?? "yt-dlp playlist";
   const rows = providerEntries.map((entry) => {
     const position = Array.isArray(playlist.entries)

@@ -106,6 +106,9 @@ run_media_list_import() {
         return 0
     else
         status=$?
+        if [ "$status" -eq 65 ]; then
+            fail provider-rejected "Cannot verify the playlist window. Compare the entire source." "$status"
+        fi
         fail operation-failed "The media-list import failed." "$status"
     fi
 }

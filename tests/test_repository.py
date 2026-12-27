@@ -2746,7 +2746,12 @@ playlist = json.loads(pathlib.Path(os.environ["FAKE_PLAYLIST"]).read_text(encodi
 if "--download-archive" not in arguments:
     header = dict(playlist["header"])
     header["playlist_count"] = len(playlist["entries"])
-    header["entries"] = playlist["entries"][:1]
+    header["entries"] = playlist["entries"][start - 1:end]
+    if os.environ.get("OMIT_TOTAL"):
+        del header["playlist_count"]
+        header["requested_entries"] = list(range(start, start + len(header["entries"])))
+        if os.environ.get("BAD_PROBE") and end > 1:
+            header["requested_entries"][0] += 1
     print(json.dumps(header))
     raise SystemExit(0)
 
@@ -2776,6 +2781,8 @@ result = {
     "playlist_count": len(playlist["entries"]),
     "entries": emitted,
 }
+if os.environ.get("OMIT_TOTAL"):
+    del result["playlist_count"]
 if emitted_positions != list(range(1, len(playlist["entries"]) + 1)):
     result["requested_entries"] = emitted_positions
 print(json.dumps(result))
@@ -3088,6 +3095,24 @@ print(json.dumps(result))
                 (3, 3, 0),
             )
             self.assertEqual([row["record_type"] for row in repeated], ["page", "list"])
+
+            # A flat channel page may omit its total and report only new positions.
+            environment["OMIT_TOTAL"] = "1"
+            known = [item("known" + str(i)) for i in range(251)]
+            live_archive.write_text("".join("youtube " + e["id"] + "\n" for e in known))
+            unchanged = refresh(known, "incremental")[0]
+            self.assertEqual((unchanged["examined_count"], unchanged["archived_skipped_count"]), (250, 250))
+            self.assertEqual(unchanged["next_cursor"], "250")
+            changed = [item("new")] + known + [item("last")]
+            first = refresh(changed, "incremental")[0]
+            self.assertEqual((first["next_cursor"], first["emitted_count"]), ("250", 1))
+            last = refresh(changed, "incremental", cursor="250")
+            self.assertEqual((last[0]["examined_count"], last[0]["complete"], last[1]["rank"]), (3, True, 252))
+            removed = refresh(known[1:], "incremental", cursor="250")[0]
+            self.assertEqual((removed["complete"], removed["examined_count"]), (True, 0))
+            environment["BAD_PROBE"] = "1"
+            refresh(known, "incremental", expected_error="provider-rejected")
+            del environment["BAD_PROBE"], environment["OMIT_TOTAL"]
 
             # A genuinely unmappable row is still refused, but not falsely
             # reported as a network outage or committed to the live archive.
